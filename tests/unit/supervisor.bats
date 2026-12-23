@@ -6,7 +6,13 @@ setup() {
 	root="$(cd "$BATS_TEST_DIRNAME/../.." && pwd -P)"
 	# 바깥에서 돌리는 테스트는 구현을 모른다 — Phase 2의 nimwake-hostd도 이것으로 검사한다
 	# (.docs/phases/phase-2/01-nimwake-hostd.md "행동 계약")
-	host="${NIMWAKE_HOST_BIN:-$root/host/bin/nimwake-host}"
+	# 이 테스트만의 경로로 띄운다 — 프로세스를 경로로 찾아 죽이므로, 이름만 같은 남의 프로세스(동시에 도는
+	# 다른 bats, 인자에 fixtures/fake-nimwaked가 있는 make lint)를 건드리지 않는다. 실제로 서로 죽였다
+	bin="$BATS_TEST_TMPDIR/bin"
+	mkdir -p "$bin"
+	ln -s "${NIMWAKE_HOST_BIN:-$root/host/bin/nimwake-host}" "$bin/nimwake-host"
+	ln -s "$BATS_TEST_DIRNAME/fixtures/fake-nimwaked" "$BATS_TEST_DIRNAME/fixtures/fake-proot" "$bin/"
+	host="$bin/nimwake-host"
 
 	export FAKE_DIR="$BATS_TEST_TMPDIR/fake"
 	mkdir -p "$FAKE_DIR"
@@ -14,9 +20,8 @@ setup() {
 
 	export NIMWAKE_HOST_HOME="$BATS_TEST_TMPDIR/host"
 	export NIMWAKE_HOST_LIB="$root/host/lib"
-	export NIMWAKE_LAUNCH="$BATS_TEST_DIRNAME/fixtures/fake-nimwaked"
-	# 테스트마다 경로가 달라 다른 테스트의 가짜 daemon을 건드리지 않는다
-	export NIMWAKE_DAEMON_MATCH="fake-nimwaked"
+	export NIMWAKE_LAUNCH="$bin/fake-nimwaked"
+	export NIMWAKE_DAEMON_MATCH="$bin/fake-nimwaked"
 	export NIMWAKE_PROBE="[ -f \"$FAKE_DIR/up\" ]"
 	export NIMWAKE_STARTUP_TIMEOUT=5
 	export NIMWAKE_HEALTH_INTERVAL=1
@@ -29,7 +34,7 @@ setup() {
 teardown() {
 	"$host" stop >/dev/null 2>&1 || true
 	# orphan 모드의 가짜 daemon은 TERM을 무시한다
-	pkill -9 -f "fake-(nimwaked|proot)" 2>/dev/null || true
+	pkill -9 -f "$bin/fake-(nimwaked|proot)" 2>/dev/null || true
 	if [ -f "$FAKE_DIR/apps" ]; then
 		xargs kill -9 <"$FAKE_DIR/apps" 2>/dev/null || true
 	fi
@@ -78,7 +83,7 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 	run "$host" stop
 	[ "$status" -eq 0 ]
 	state_is STOPPED
-	! pgrep -f "fake-nimwaked"
+	! pgrep -f "$bin/fake-nimwaked"
 	[ ! -f "$NIMWAKE_HOST_HOME/run/supervisor.pid" ]
 }
 
@@ -102,7 +107,7 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 @test "killed daemon is restarted and becomes RUNNING again" {
 	"$host" start
 	wait_for 5 state_is RUNNING
-	pkill -KILL -f "fake-nimwaked"
+	pkill -KILL -f "$bin/fake-nimwaked"
 	wait_for 5 launched_at_least 2
 	wait_for 5 state_is RUNNING
 	grep -q "exit 137" "$NIMWAKE_HOST_HOME/logs/supervisor.log"
@@ -128,7 +133,7 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 @test "exit 0 from outside (make stop) → STOPPED, no restart" {
 	"$host" start
 	wait_for 5 state_is RUNNING
-	pkill -TERM -f "fake-nimwaked"
+	pkill -TERM -f "$bin/fake-nimwaked"
 	wait_for 5 state_is STOPPED
 	sleep 2
 	[ "$(launches)" -eq 1 ]
@@ -149,7 +154,7 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 # 그대로 두면 새 daemon이 port를 못 잡는다. supervisor는 재기동 전에 고아를 정리해야 한다.
 @test "an orphaned daemon left by a dead wrapper is killed with its applications before relaunch" {
 	echo orphan >"$FAKE_DIR/mode"
-	export NIMWAKE_LAUNCH="$BATS_TEST_DIRNAME/fixtures/fake-proot"
+	export NIMWAKE_LAUNCH="$bin/fake-proot"
 	"$host" start
 	wait_for 5 state_is RUNNING
 	old_daemon="$(head -n 1 "$FAKE_DIR/daemons")"
@@ -157,19 +162,19 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 	alive "$old_daemon"
 	alive "$old_app"
 
-	pkill -9 -f "fake-proot"
+	pkill -9 -f "$bin/fake-proot"
 	wait_for 15 launched_at_least 2
 	wait_for 10 state_is RUNNING
 
 	! alive "$old_daemon"
 	! alive "$old_app"
 	grep -q "orphan nimwaked $old_daemon" "$NIMWAKE_HOST_HOME/logs/supervisor.log"
-	[ "$(pgrep -f "fake-nimwaked" | wc -l | tr -d ' ')" -eq 1 ]
+	[ "$(pgrep -f "$bin/fake-nimwaked" | wc -l | tr -d ' ')" -eq 1 ]
 }
 
 @test "stop kills a daemon that ignores TERM, and its applications" {
 	echo orphan >"$FAKE_DIR/mode"
-	export NIMWAKE_LAUNCH="$BATS_TEST_DIRNAME/fixtures/fake-proot"
+	export NIMWAKE_LAUNCH="$bin/fake-proot"
 	export NIMWAKE_STOP_TIMEOUT=2
 	"$host" start
 	wait_for 5 state_is RUNNING
@@ -177,7 +182,7 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 
 	run "$host" stop
 	[ "$status" -eq 0 ]
-	! pgrep -f "fake-nimwaked"
+	! pgrep -f "$bin/fake-nimwaked"
 	! alive "$app"
 }
 
@@ -337,6 +342,7 @@ use_fake_ingress() {
 }
 
 ingress_state() { cut -d' ' -f1 "$NIMWAKE_HOST_HOME/run/ingress" 2>/dev/null; }
+# RUNNING은 provider를 띄운 직후에 적힌다 — provider가 남기는 파일(ingress-env)은 기다려서 본다
 ingress_state_is() { [ "$(ingress_state)" = "$1" ]; }
 ingress_runs() { wc -l <"$FAKE_DIR/ingress-runs" 2>/dev/null | tr -d ' '; }
 
@@ -346,7 +352,7 @@ ingress_runs() { wc -l <"$FAKE_DIR/ingress-runs" 2>/dev/null | tr -d ' '; }
 	"$host" start
 	wait_for 5 state_is RUNNING
 	wait_for 5 ingress_state_is RUNNING
-	grep -q "hosts=blog.example.com www.blog.example.com b.example.com secrets=" "$FAKE_DIR/ingress-env"
+	wait_for 5 grep -q "hosts=blog.example.com www.blog.example.com b.example.com secrets=" "$FAKE_DIR/ingress-env"
 }
 
 @test "ingress runs beside the daemon with the contract environment, and stop takes it down" {
@@ -354,7 +360,7 @@ ingress_runs() { wc -l <"$FAKE_DIR/ingress-runs" 2>/dev/null | tr -d ' '; }
 	"$host" start
 	wait_for 5 state_is RUNNING
 	wait_for 5 ingress_state_is RUNNING
-	grep -q "gateway=http://127.0.0.1:8080/ hosts=blog.example.com secrets=$NIMWAKE_HOST_HOME/secrets" "$FAKE_DIR/ingress-env"
+	wait_for 5 grep -q "gateway=http://127.0.0.1:8080/ hosts=blog.example.com secrets=$NIMWAKE_HOST_HOME/secrets" "$FAKE_DIR/ingress-env"
 	# 비밀 디렉터리는 0700
 	[ "$(ls -ld "$NIMWAKE_HOST_HOME/secrets" | cut -c1-10)" = "drwx------" ]
 	pid="$(cat "$NIMWAKE_HOST_HOME/run/ingress.pid")"
@@ -396,7 +402,7 @@ ingress_runs() { wc -l <"$FAKE_DIR/ingress-runs" 2>/dev/null | tr -d ' '; }
 	echo "NIMWAKE_INGRESS_FAKE_SETTING=quick" >"$NIMWAKE_HOST_HOME/host.conf"
 	"$host" start
 	wait_for 5 ingress_state_is RUNNING
-	grep -q "^fake_setting=quick$" "$FAKE_DIR/ingress-env"
+	wait_for 5 grep -q "^fake_setting=quick$" "$FAKE_DIR/ingress-env"
 }
 
 @test "a dying ingress is restarted with backoff while the daemon keeps running" {
@@ -451,7 +457,7 @@ ingress_runs() { wc -l <"$FAKE_DIR/ingress-runs" 2>/dev/null | tr -d ' '; }
 	export NIMWAKE_ISOLATED=0
 	"$host" start
 	wait_for 5 ingress_state_is RUNNING
-	grep -q "hosts= secrets=" "$FAKE_DIR/ingress-env"
+	wait_for 5 grep -q "hosts= secrets=" "$FAKE_DIR/ingress-env"
 	grep -q "no app declares exposure=public" "$NIMWAKE_HOST_HOME/logs/supervisor.log"
 	grep -q "WARNING NIMWAKE_ISOLATED=0" "$NIMWAKE_HOST_HOME/logs/supervisor.log"
 	grep -q "for no public app" "$NIMWAKE_HOST_HOME/run/ingress"
@@ -459,8 +465,8 @@ ingress_runs() { wc -l <"$FAKE_DIR/ingress-runs" 2>/dev/null | tr -d ' '; }
 
 # Termux가 통째로 죽은 것처럼 — supervisor와 그 자식까지 SIGKILL, 아무 기록도 남기지 못한다
 kill_everything() {
-	pkill -9 -f "[_]_supervise" 2>/dev/null || true
-	pkill -9 -f "fake-(nimwaked|proot)" 2>/dev/null || true
+	pkill -9 -f "$bin/nimwake-host __supervise" 2>/dev/null || true
+	pkill -9 -f "$bin/fake-(nimwaked|proot)" 2>/dev/null || true
 	sleep 0.5
 }
 
