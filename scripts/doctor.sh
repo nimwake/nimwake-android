@@ -41,9 +41,9 @@ fail() { echo "[FAIL]   $*"; }
 # Termux:Boot는 Termux와 같은 출처 · 서명이어야 한다. (validation/01)
 release="$(termux-info 2>/dev/null | sed -n 's/^TERMUX_APK_RELEASE=//p')"
 case "$release" in
-F_DROID | GITHUB) ok "Termux build: $release" ;;
-"") warn "Termux build: unknown (termux-info)" ;;
-*) warn "Termux build: $release — Termux:Boot must come from the same source" ;;
+(F_DROID | GITHUB) ok "Termux build: $release" ;;
+("") warn "Termux build: unknown (termux-info)" ;;
+(*) warn "Termux build: $release — Termux:Boot must come from the same source" ;;
 esac
 
 pkgs="$(cmd package list packages -i com.termux 2>/dev/null || true)"
@@ -109,8 +109,8 @@ fi
 lost="$HOME/.nimwake-host/run/last-unclean"
 if [ -f "$lost" ]; then
 	case "$(cut -d' ' -f3 "$lost")" in
-	killed) warn "supervisor was lost while the phone stayed up ($(cut -d' ' -f1-2 "$lost")) — Android killed Termux: check the battery exemption and phantom process limit below, and memory use by other apps" ;;
-	*) ok "last supervisor loss: $(cut -d' ' -f3- "$lost")" ;;
+	(killed) warn "supervisor was lost while the phone stayed up ($(cut -d' ' -f1-2 "$lost")) — Android killed Termux: check the battery exemption and phantom process limit below, and memory use by other apps" ;;
+	(*) ok "last supervisor loss: $(cut -d' ' -f3- "$lost")" ;;
 	esac
 fi
 
@@ -182,13 +182,13 @@ else
 	istate="$(cat "$HOME/.nimwake-host/run/ingress" 2>/dev/null || echo "not started — make restart")"
 	ihealth="$(nimwake-host status 2>/dev/null | sed -n 's/^ingress *//p')"
 	case "$istate" in
-	RUNNING*) ok "ingress $ingress: ${ihealth:-$istate}" ;;
-	*) warn "ingress $ingress: $istate" ;;
+	(RUNNING*) ok "ingress $ingress: ${ihealth:-$istate}" ;;
+	(*) warn "ingress $ingress: $istate" ;;
 	esac
 	ok "public apps (exposure=public):${public:- none}"
 	case "$launch" in
-	*--isolated*) ok "apps run isolated (proot-distro --isolated) — they cannot see Termux files" ;;
-	*) warn "apps are NOT isolated while the internet can reach them — a compromised app can read and write Termux (SSH keys, boot scripts). NIMWAKE_ISOLATED=1, make restart (Phase 2 04 T1)" ;;
+	(*--isolated*) ok "apps run isolated (proot-distro --isolated) — they cannot see Termux files" ;;
+	(*) warn "apps are NOT isolated while the internet can reach them — a compromised app can read and write Termux (SSH keys, boot scripts). NIMWAKE_ISOLATED=1, make restart (Phase 2 04 T1)" ;;
 	esac
 	if [ -n "$lan_open" ] && [ -z "$lan" ]; then
 		warn "gateway is open on the LAN but no app is LAN-only — empty NIMWAKE_LISTEN to close it (Phase 2 04)"
@@ -220,9 +220,9 @@ adb_report="$(
 		# Android 12–13은 phantom process를 32개로 제한한다. 넘으면 Termux의 child가 죽는다.
 		max="$(adb_run shell device_config get activity_manager max_phantom_processes)"
 		case "$max" in
-		2147483647) echo "[OK]     phantom process limit disabled (max_phantom_processes=$max)" ;;
-		"" | null) echo "[WARN]   phantom process limit is the Android default (32) — adb shell device_config put activity_manager max_phantom_processes 2147483647" ;;
-		*) echo "[WARN]   phantom process limit max_phantom_processes=$max" ;;
+		(2147483647) echo "[OK]     phantom process limit disabled (max_phantom_processes=$max)" ;;
+		("" | null) echo "[WARN]   phantom process limit is the Android default (32) — adb shell device_config put activity_manager max_phantom_processes 2147483647" ;;
+		(*) echo "[WARN]   phantom process limit max_phantom_processes=$max" ;;
 		esac
 
 		# 배터리 "제한 없음"은 deviceidle whitelist에 들어간다. 줄 형식: user,<package>,<uid>

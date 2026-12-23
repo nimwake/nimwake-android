@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- **macOS에서 `make deploy-app` · `rollback-app` · `remove-app` · `apps` · `doctor`가 문법 오류로 멈췄다** — macOS의 `/bin/sh`(bash 3.2)는 `$( … <<EOF … )` 안의 `case` 패턴 `x)`를 명령 치환의 끝으로 읽는다. `(x)`로 쓴다. `make lint`가 모든 `#!/bin/sh` 스크립트를 그 머신의 `/bin/sh -n`으로 읽어 본다 — CI(macOS)가 잡는다
 - `nimwake-host start`가 wake lock을 잡는다 — 부팅 스크립트만 잡아서 `make install` 직후나 Android가 Termux를 내린 뒤 손으로 시작한 서버는 lock 없이 돌았다 (#95, validation/19)
 
 ### Added

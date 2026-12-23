@@ -42,6 +42,18 @@ check "${b}grep( +-[A-Za-z]+)* +-[A-Za-z]*P" 'grep -P 대신 grep -E'
 check "${b}rsync([^[:alnum:]_-]|$)" 'rsync(macOS는 openrsync) 대신 tar -cf - … | ssh … tar -xf -'
 check "${b}timeout +[0-9]" 'timeout(macOS에 없음) 대신 스크립트 안 polling loop'
 
+# 이 머신의 /bin/sh가 끝까지 읽을 수 있는가. macOS의 /bin/sh(bash 3.2)는 $( … <<EOF … ) 안의
+# case 패턴 `x)`를 명령 치환의 끝으로 본다 — `(x)`로 쓴다. 실제로 apps.sh · doctor.sh가 macOS에서 돌지 않았다.
+# Linux의 sh는 이 문제가 없어 통과한다 — 잡는 것은 macOS에서 돈 make lint(ci-macos.yml)다.
+for f in $(git ls-files '*.sh'); do
+	[ "$(head -n 1 "$f")" = '#!/bin/sh' ] || continue
+	if ! err="$(/bin/sh -n "$f" 2>&1)"; then
+		printf '%s\n' "$err" | sed 's/^/  /'
+		echo "    → /bin/sh가 읽지 못한다. \$( … ) 안의 case 패턴이면 (패턴)으로 쓴다"
+		found=1
+	fi
+done
+
 if [ "$found" -ne 0 ]; then
 	echo "check-portability: macOS(BSD)와 Linux(GNU)에서 다르게 동작하는 명령이 있다" >&2
 	exit 1
