@@ -54,7 +54,7 @@ cp .env.example .env  # NIMWAKE_DEVICE, CLOUDFLARE_TOKEN_FILE — never commit .
 
 ```text
 repo=nimwake/nimwake-android
-rev=v0.4.0
+rev=v0.5.0
 ```
 
 - `rev`에는 **릴리스 태그나 commit SHA**를 적는다. 계속 움직이는 `main`은 쓰지 않는다.
@@ -299,8 +299,8 @@ make secrets APP=jobs    # names only, never values
 | 배포 확인과 자동 롤백, `make logs`, `make verify`, `make upgrade` | v0.2.0 | v0.1.4 |
 | 폰 밖으로 알리기와 생존 신호(`NIMWAKE_ALERT_URL`, `NIMWAKE_HEARTBEAT_URL`), `make secret` | v0.3.0 | v0.1.4 |
 | 정적 사이트의 `_redirects` · `_headers`, `make new-app`, 빌드 때 `npm audit` | v0.4.0 | v0.1.4 |
-| pnpm과 yarn, workspace, `build.env` | v0.4.0 이후 | v0.1.4 |
-| `[schedule]`, `[server] aliases` | v0.4.0 이후 | v0.1.6 |
+| pnpm과 yarn, workspace, `build.env` | v0.5.0 | v0.1.4 |
+| `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
 
 ## 참고
 

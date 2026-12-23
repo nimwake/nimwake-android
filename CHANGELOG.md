@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-23
+
+macOS에서 앱 배포가 다시 된다. 예정된 깨움(`[schedule]`) · `aliases` · pnpm · yarn · workspace 빌드. **Core가 `v0.1.6`으로 오른다** — 폰에는 `make deploy` 뒤 `make restart`로 들어간다.
+
 ### Core
 
 - **Core `v0.1.6`** (`f2efa5e`, #95) — §87 `[server] aliases` · §89 `[schedule]`. v0.1.5는 태그만 있고 릴리스가 없다. **기기 검증 전이다**
