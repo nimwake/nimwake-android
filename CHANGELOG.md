@@ -8,12 +8,17 @@
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-23
+
+macOS에서 앱 배포가 다시 된다. 예정된 깨움(`[schedule]`) · `aliases` · pnpm · yarn · workspace 빌드. **Core가 `v0.1.6`으로 오른다** — 폰에는 `make deploy` 뒤 `make restart`로 들어간다.
+
 ### Core
 
 - **Core `v0.1.6`** (`f2efa5e`, #95) — §87 `[server] aliases` · §89 `[schedule]`. v0.1.5는 태그만 있고 릴리스가 없다. **기기 검증 전이다**
 
 ### Fixed
 
+- **macOS에서 `make deploy-app` · `rollback-app` · `remove-app` · `apps` · `doctor`가 문법 오류로 멈췄다** — macOS의 `/bin/sh`(bash 3.2)는 `$( … <<EOF … )` 안의 `case` 패턴 `x)`를 명령 치환의 끝으로 읽는다. `(x)`로 쓴다. `make lint`가 모든 `#!/bin/sh` 스크립트를 그 머신의 `/bin/sh -n`으로 읽어 본다 — CI(macOS)가 잡는다
 - `nimwake-host start`가 wake lock을 잡는다 — 부팅 스크립트만 잡아서 `make install` 직후나 Android가 Termux를 내린 뒤 손으로 시작한 서버는 lock 없이 돌았다 (#95, validation/19)
 
 ### Added

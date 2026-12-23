@@ -31,7 +31,7 @@ make ingress && make token && make restart   # Cloudflare Tunnel로 공개 (선�
 
 ## 상태
 
-**최신 `v0.4.0`** (2026-10-25) — 예시 Next.js의 critical 취약점 수정(16.4.1) · 정적 사이트 `_redirects` · `_headers` · `make new-app` · 빌드 때 `npm audit`. 그 전 `v0.3.0` — 폰 밖으로 알리기 · 생존 신호(폰이 꺼져도 알게) · `make secret`. 그 전 `v0.2.0` — 배포 확인과 자동 롤백 · `make logs` · `make verify` · `make upgrade` · [계약](docs/contract.ko.md). 다음은 `v1.0.0` — [남은 것](.docs/phases/v1.0/README.md)은 사람이 필요한 실사용 근거뿐. 그 전 `v0.1.1`(2026-10-23) — 정적 사이트 · 앱 데이터 디렉터리 · 배터리 감시 · Core control socket. 첫 릴리스 `v0.1.0`(2026-10-15) — Core `v0.1.0`과 함께. Core의 v0.1.0은 이 레포의 **Android 8항목** 검증을 근거로 태깅됐다. 이제 실사용하며 고친다.
+**최신 `v0.5.0`** (2026-12-23) — macOS에서 `make deploy-app` · `make doctor`가 멈추던 것 수정 · 예정된 깨움(`[schedule]`) · `aliases` · pnpm · yarn · workspace 빌드. 그 전 `v0.4.0` (2026-10-25) — 예시 Next.js의 critical 취약점 수정(16.4.1) · 정적 사이트 `_redirects` · `_headers` · `make new-app` · 빌드 때 `npm audit`. 그 전 `v0.3.0` — 폰 밖으로 알리기 · 생존 신호(폰이 꺼져도 알게) · `make secret`. 그 전 `v0.2.0` — 배포 확인과 자동 롤백 · `make logs` · `make verify` · `make upgrade` · [계약](docs/contract.ko.md). 다음은 `v1.0.0` — [남은 것](.docs/phases/v1.0/README.md)은 사람이 필요한 실사용 근거뿐. 그 전 `v0.1.1`(2026-10-23) — 정적 사이트 · 앱 데이터 디렉터리 · 배터리 감시 · Core control socket. 첫 릴리스 `v0.1.0`(2026-10-15) — Core `v0.1.0`과 함께. Core의 v0.1.0은 이 레포의 **Android 8항목** 검증을 근거로 태깅됐다. 이제 실사용하며 고친다.
 
 ```text
 Install ✓   Boot recovery ✓   Cold start ✓   Scale-to-zero ✓
@@ -44,7 +44,7 @@ Daemon recovery ✓   Network recovery ✓   24h soak ✓   72h soak ✓
 
 | nimwake-android | Core | 검증 |
 | --------------- | ---- | ---- |
-| `main` | **`v0.1.6`** (`f2efa5e`, release asset) | §87 `aliases` · §89 `[schedule]` — 기기 검증 전 (#95) |
+| **`v0.5.0`** · `main` | **`v0.1.6`** (`f2efa5e`, release asset) | §87 `aliases` · §89 `[schedule]` — 기기 검증 전 (#95) |
 | `v0.4.0` · `v0.3.0` · `v0.2.0` · `v0.1.1` | `v0.1.4` (`bf79367`, release asset) | control socket(§85 · §86) — lifecycle · recovery · 실제 앱 ✓ ([18](.docs/validation/18-core-v0.1.4-control-socket.md), #71) |
 | **`v0.1.0`** | `v0.1.0` (`b6fec40`, release asset) | rc7과 런타임이 같다 — 기기에서 lifecycle · 블로그 확인 · soak 55h(배터리 방전으로 멈춤, 결함 0) |
 | #65 이전 | `v0.1.0-rc7` (`1e2bf91`, release asset) | 10-15 배치 — lifecycle · recovery · LAN · 실제 앱 ✓, §82 peer 제한 · §83 header 상한 ✓ ([16](.docs/validation/16-core-rc7.md), #59). 재부팅 · Wi-Fi ✓ · 초기화 기기 `make install` ✓ ([17](.docs/validation/17-install-wiped-device.md)) |

@@ -161,13 +161,13 @@ else
 	code="$(curl -s -o /dev/null -m "$limit" -w '%{http_code}' -H "Host: $host" "http://127.0.0.1:${lport:-8080}/" 2>/dev/null)"
 	state="$(app_state "$name")"
 	case "$state:$code" in
-	RUNNING*) echo "  verify: release $id is up — $host answered $code (pid ${state#* })" ;;
-	FAILED* | BACKOFF*) verify_fail="Core reports ${state% *}" ;;
-	SLEEPING*:403) echo "  verify: cannot check from the phone — allow does not include 127.0.0.1 (403 without waking the app). Check it from the LAN" ;;
-	*:000) verify_fail="no answer in ${limit}s" ;;
-	*:5??) verify_fail="the gateway answered $code" ;;
-	:*) echo "  verify: $host answered $code (no control socket to confirm the app state)" ;;
-	*) verify_fail="state ${state% *}, http $code" ;;
+	(RUNNING*) echo "  verify: release $id is up — $host answered $code (pid ${state#* })" ;;
+	(FAILED* | BACKOFF*) verify_fail="Core reports ${state% *}" ;;
+	(SLEEPING*:403) echo "  verify: cannot check from the phone — allow does not include 127.0.0.1 (403 without waking the app). Check it from the LAN" ;;
+	(*:000) verify_fail="no answer in ${limit}s" ;;
+	(*:5??) verify_fail="the gateway answered $code" ;;
+	(:*) echo "  verify: $host answered $code (no control socket to confirm the app state)" ;;
+	(*) verify_fail="state ${state% *}, http $code" ;;
 	esac
 fi
 if [ -n "$verify_fail" ]; then
