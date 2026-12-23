@@ -14,7 +14,7 @@ macOS에서 앱 배포가 다시 된다. 예정된 깨움(`[schedule]`) · `alia
 
 ### Core
 
-- **Core `v0.1.6`** (`f2efa5e`, #95) — §87 `[server] aliases` · §89 `[schedule]`. v0.1.5는 태그만 있고 릴리스가 없다. **기기 검증 전이다**
+- **Core `v0.1.6`** (`f2efa5e`, #95) — §87 `[server] aliases` · §89 `[schedule]`. v0.1.5는 태그만 있고 릴리스가 없다. 기기에서 `make verify` 7단계 통과 (2026-12-23). **`aliases` · `[schedule]` 자체는 기기 검증 전이다**
 
 ### Fixed
 
