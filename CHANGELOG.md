@@ -18,6 +18,7 @@ macOS에서 앱 배포가 다시 된다. 예정된 깨움(`[schedule]`) · `alia
 
 ### Fixed
 
+- `make test-app` · `make verify`의 app 단계가 Core v0.1.6에서 멈췄다 — 기동 구간 로그가 `queue_us`…에서 `queue_ns`…로 바뀌었다. 둘 다 읽는다
 - **macOS에서 `make deploy-app` · `rollback-app` · `remove-app` · `apps` · `doctor`가 문법 오류로 멈췄다** — macOS의 `/bin/sh`(bash 3.2)는 `$( … <<EOF … )` 안의 `case` 패턴 `x)`를 명령 치환의 끝으로 읽는다. `(x)`로 쓴다. `make lint`가 모든 `#!/bin/sh` 스크립트를 그 머신의 `/bin/sh -n`으로 읽어 본다 — CI(macOS)가 잡는다
 - `nimwake-host start`가 wake lock을 잡는다 — 부팅 스크립트만 잡아서 `make install` 직후나 Android가 Termux를 내린 뒤 손으로 시작한 서버는 lock 없이 돌았다 (#95, validation/19)
 

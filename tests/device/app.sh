@@ -72,8 +72,9 @@ while [ "$r" -lt "$rounds" ]; do
 
 	n0="$(wc -l <"$log")"
 	cold="$(curl -s -o /dev/null -w '%{http_code} %{time_total}' -H "Host: $host" "$g/")"
-	split="$(tail -n +"$((n0 + 1))" "$log" | grep "application started app=\"$name\"" | tail -n 1 | grep -o 'queue_us=[0-9]* spawn_us=[0-9]* readiness_us=[0-9]* total_us=[0-9]*')"
-	echo "round $r cold $cold $split"
+	# 구간은 Core v0.1.4까지 _us, v0.1.6부터 _ns다. 못 읽어도 나머지 측정은 계속한다 (set -e가 조용히 끝냈다)
+	split="$(tail -n +"$((n0 + 1))" "$log" | grep "application started app=\"$name\"" | tail -n 1 | grep -oE 'queue_[un]s=[0-9]+ spawn_[un]s=[0-9]+ readiness_[un]s=[0-9]+ total_[un]s=[0-9]+' || true)"
+	echo "round $r cold $cold ${split:-split=NA}"
 
 	warm=""
 	for _ in 1 2 3 4 5; do warm="$warm $(curl -s -o /dev/null -w '%{time_total}' -H "Host: $host" "$g/")"; done
