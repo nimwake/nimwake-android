@@ -42,7 +42,7 @@ cli="$rootfs/opt/nimwake/bin/nimwake"
 app_state() {
 	[ -S "$sock" ] && [ -x "$cli" ] || return 0
 	"$cli" status --json --socket "$sock" 2>/dev/null | tr '{' '\n' | grep "\"name\":\"$1\"" | head -n 1 |
-		sed -n 's/.*"state":"\([A-Z_]*\)".*"pid":\([0-9][0-9]*\|null\).*/\1 \2/p' | sed 's/ null$/ -/'
+		sed -n 's/.*"state":"\([A-Z_]*\)".*"pid":\([0-9nul]*\).*/\1 \2/p' | sed 's/ null$/ -/'
 }
 
 # SIGHUP을 보내고 Core의 재적재 결과 한 줄을 출력한다 (Core §76). 거부되면 1
@@ -158,12 +158,22 @@ else
 	lport="$(sed -n 's/^NIMWAKE_LISTEN=.*:\([0-9][0-9]*\)$/\1/p' "$HOME/.nimwake-host/host.conf" 2>/dev/null | tail -n 1)"
 	startup="$(sed -n 's/^startup_timeout_seconds = \([0-9][0-9]*\).*/\1/p' "$cur" | head -n 1)"
 	limit=$((${startup:-30} + 10))
-	code="$(curl -s -o /dev/null -m "$limit" -w '%{http_code}' -H "Host: $host" "http://127.0.0.1:${lport:-8080}/" 2>/dev/null)"
+	code="$(curl -s -o /dev/null -m "$limit" -w '%{http_code}' -H "Host: $host" "http://127.0.0.1:${lport:-8080}/" 2>/dev/null)" || true # 시간 초과(28)여도 아래에서 되돌린다
 	state="$(app_state "$name")"
+	# 403은 allow의 판정일 뿐이다. 그 사이 LAN의 다른 요청이 앱을 깨웠으면 STARTING, 그 앱이 다시 잠드는 중이면
+	# STOPPING — 아직 결론이 아니므로 정해질 때까지 다시 읽는다 (#106)
+	waited=0
+	while [ "$code" = 403 ] && [ "$waited" -lt "$limit" ]; do
+		case "$state" in (STARTING* | STOPPING*) ;; (*) break ;; esac
+		sleep 1
+		waited=$((waited + 1))
+		state="$(app_state "$name")"
+	done
 	case "$state:$code" in
 	(RUNNING*) echo "  verify: release $id is up — $host answered $code (pid ${state#* })" ;;
 	(FAILED* | BACKOFF*) verify_fail="Core reports ${state% *}" ;;
 	(SLEEPING*:403) echo "  verify: cannot check from the phone — allow does not include 127.0.0.1 (403 without waking the app). Check it from the LAN" ;;
+	(STARTING*:403 | STOPPING*:403) verify_fail="still ${state% *} after ${limit}s" ;;
 	(*:000) verify_fail="no answer in ${limit}s" ;;
 	(*:5??) verify_fail="the gateway answered $code" ;;
 	(:*) echo "  verify: $host answered $code (no control socket to confirm the app state)" ;;

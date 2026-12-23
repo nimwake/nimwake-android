@@ -8,6 +8,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `make deploy-app`이 멀쩡한 release를 되돌릴 수 있었다 — `allow`에 `127.0.0.1`이 없는 앱을 확인하는 순간 LAN의 다른 요청이 앱을 깨우면 `STARTING` + 403을 실패로 읽었다. 이제 상태가 정해질 때까지 기다린다: `RUNNING`이면 성공, `FAILED`면 되돌린다 (#106)
+- `make deploy-app`의 확인 요청이 시간 안에 답을 받지 못하면 **되돌리지 않고 멈췄다** — 뜨지 않는 release의 manifest가 그대로 남았다. 이제 이전 release로 되돌린다
+
 ## [0.5.0] — 2026-12-23
 
 macOS에서 앱 배포가 다시 된다. 예정된 깨움(`[schedule]`) · `aliases` · pnpm · yarn · workspace 빌드. **Core가 `v0.1.6`으로 오른다** — 폰에는 `make deploy` 뒤 `make restart`로 들어간다.
