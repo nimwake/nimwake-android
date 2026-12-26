@@ -2,26 +2,18 @@
 #
 # macOS runner는 배정이 15분 넘게 밀릴 때가 있다 (2026-10-09, #8). 그래서 항상 돌리지 않는다.
 #   - 기기에서만 도는 코드(guest/, host/boot/)와 문서만 바뀐 PR은 건너뛴다
+#   - main push에는 돌리지 않는다 — PR에서 이미 돈 검사의 반복이고, push 실행만 잡아낸 실패는 없었다 (#108)
 #   - 매주 한 번 돌려 runner 이미지 변화로 생긴 차이를 잡는다
 #   - 실패는 숨기지 않고 실패로 보인다. 머지를 막는 필수 체크로 두지 않는다
+#   - 단계가 0개인 채 취소된 실행은 runner 미배정이다 — 코드 실패가 아니다.
+#     대신하는 법: .docs/phases/phase-1/01-repository-setup.md "6. CI"
 #
 # host/lib · host/bin은 기기 코드지만 make test(bats)가 개발 머신에서 가짜 daemon으로 돌리므로 포함한다.
 
 name: CI (macOS)
 
-# paths-ignore 두 목록은 같아야 한다.
 on:
   pull_request:
-    paths-ignore:
-      - ".docs/**"
-      - "**/*.md"
-      - "guest/**"
-      - "host/boot/**"
-      - "host/host.conf.example"
-      - "core.lock"
-      - "examples/**"
-  push:
-    branches: [main]
     paths-ignore:
       - ".docs/**"
       - "**/*.md"
