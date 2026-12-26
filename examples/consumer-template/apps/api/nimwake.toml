@@ -1,0 +1,26 @@
+# Node 서버(API) — make deploy APP=api: build.env의 SERVER_DIR(dist/)가 그대로 묶음이 된다
+#   host        내부 이름(lan) 또는 공개 hostname(public — Cloudflare Public Hostname과 같게)
+#   working_dir 쓰지 않는다 — make deploy가 폰의 release 디렉터리로 채운다
+#   NIMWAKE_DATA_DIR · NIMWAKE_SECRETS_DIR도 적지 않는다 — 배포가 채운다
+name = "api"
+
+[server]
+host = "api.home.arpa"
+port = 3120
+allow = ["192.168.0.0/16"]
+
+[runtime]
+command = ["/opt/node/bin/node", "server.js"]
+
+[runtime.env]
+PORT = "3120"
+HOSTNAME = "127.0.0.1"
+NODE_ENV = "production"
+
+# shutdown_timeout: SIGTERM 뒤 하던 요청을 마칠 시간 — 넘으면 Core가 강제로 끝낸다
+[lifecycle]
+idle_timeout_seconds = 300
+startup_timeout_seconds = 15
+shutdown_timeout_seconds = 10
+response_header_timeout_seconds = 60
+max_pending_requests = 256

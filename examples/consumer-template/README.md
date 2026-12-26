@@ -4,7 +4,7 @@
 
 ```text
 nimwake-android  설치 · 부팅 · supervisor · 감시 · 앱 배포(deploy-app) · ingress(cloudflare)
-이 레포          apps/<앱>/ (Next.js · 정적 사이트 소스 + nimwake.toml) · 도메인 · 토큰 파일 경로(.env)
+이 레포          apps/<앱>/ (Next.js · 정적 사이트 · Node 서버 소스 + nimwake.toml) · 도메인 · 토큰 파일 경로(.env)
 ```
 
 배포 계약: nimwake-android `.docs/phases/phase-2/03-deploy-and-ingress-contract.md`
@@ -19,6 +19,8 @@ apps/blog/nimwake.toml  host = 공개 hostname, working_dir 없음
 apps/blog/app/          Next.js 앱 (output: standalone, images.unoptimized)
 apps/site/nimwake.toml  정적 사이트 — command는 server.mjs, env SPA
 apps/site/app/          Vite + React + TanStack Router (빌드 결과 dist/)
+apps/api/build.env      Node 서버 — SERVER_DIR=dist (빌드 결과가 그대로 묶음이 된다)
+apps/api/app/           node:http + node:sqlite, esbuild로 한 파일 (API_TOKEN은 make secret으로)
 ```
 
 ## 처음 한 번

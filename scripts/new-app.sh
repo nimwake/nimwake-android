@@ -3,6 +3,7 @@
 #
 #   new-app.sh APPS_DIR NAME KIND [HOST] [EXPOSURE]
 #     KIND      static (Vite · TanStack Router · Docusaurus — apps/site에서) | next (Next.js — apps/blog에서)
+#               | server (Node 서버 · API — apps/api에서)
 #     HOST      공개 hostname (기본 NAME.example.com — Cloudflare에 등록할 이름으로 바꾼다)
 #     EXPOSURE  lan(기본 — allow를 LAN 대역으로 넣는다) | public
 #
@@ -28,7 +29,8 @@ esac
 case "$kind" in
 static) example=site ;;
 next) example=blog ;;
-*) fail "KIND=$kind — static | next" ;;
+server) example=api ;;
+*) fail "KIND=$kind — static | next | server" ;;
 esac
 case "$exposure" in
 lan | public) ;;
@@ -51,7 +53,7 @@ done
 
 mkdir -p "$dest"
 # 소스만 — 빌드 결과 · 의존성 · 묶음은 다시 만든다
-(cd "$src" && tar -cf - --exclude=bundle --exclude=node_modules --exclude=dist --exclude=build --exclude=.next --exclude=exposure .) |
+(cd "$src" && tar -cf - --exclude=bundle --exclude=node_modules --exclude=dist --exclude=build --exclude=.next --exclude=.data --exclude=exposure .) |
 	(cd "$dest" && tar -xf -)
 
 old_port="$(sed -n 's/^port = \([0-9][0-9]*\).*/\1/p' "$dest/nimwake.toml" | head -n 1)"

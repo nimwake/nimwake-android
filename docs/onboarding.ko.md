@@ -74,7 +74,7 @@ make setup
 apps/<name>/
   nimwake.toml   Core manifest — name, host, port, command, lifecycle
   exposure       public | lan (missing means lan)
-  build.env      optional — BUILD_CMD, STATIC_DIR, NIMWAKE_PM for this app
+  build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           your project's source (package.json + a lock file), or a symlink to it
   bundle/        build output — created by make deploy, ignored by git
 ```
@@ -85,9 +85,10 @@ apps/<name>/
 | ----- | --------- | --------- | ---- |
 | 정적 사이트 — Vite, Vite + TanStack Router / React Router, Docusaurus | `apps/site` | `server.mjs` | 클라이언트 라우터면 `SPA = "1"`, URL마다 페이지가 있는 사이트(Docusaurus)면 `"0"`. 리디렉트와 응답 헤더는 사이트 루트의 `_redirects` · `_headers`(Cloudflare Pages 형식) |
 | Next.js | `apps/blog` | `server.js` | `next.config.mjs`에 `output: "standalone"`과 `images.unoptimized: true` |
+| Node 서버 — API, 웹훅 수신 | `apps/api` | `server.js` | `build.env`의 `SERVER_DIR`이 빌드 결과를 가리킨다. 그대로 묶음이 된다 |
 
 ```sh
-make new-app NAME=about KIND=static                          # or KIND=next
+make new-app NAME=about KIND=static                          # or KIND=next, KIND=server
 make new-app NAME=www KIND=static HOST=www.example.com EXPOSURE=public
 ```
 
@@ -104,6 +105,14 @@ make new-app NAME=www KIND=static HOST=www.example.com EXPOSURE=public
 그리고 `apps/about/exposure`: 터널로 공개하려면 `public`, 집 안에서만 쓰려면 `lan`.
 
 배포가 대신 검사하는 규칙(`make deploy`가 폰을 건드리기 전에 거부하거나 경고한다):
+
+**Node 서버**는 `build.env`에 `SERVER_DIR=dist`(앱 폴더 안의 빌드 결과)를 적고, 그 맨 위에 `server.js`나 `server.mjs`를 둔다 — `command`가 돌리는 그 파일이다. `apps/api`가 보여 주는 것, 내 서버도 지킬 것:
+
+- `PORT`와 `HOSTNAME`으로 듣고, 데이터는 `NIMWAKE_DATA_DIR`에, 비밀은 `NIMWAKE_SECRETS_DIR`에서.
+- `SIGTERM`을 받으면 하던 요청을 마치고 `shutdown_timeout_seconds` 안에 끝낸다 — 배포할 때마다, 앱이 쉬러 갈 때마다 온다.
+- **한 파일로 번들한다**(예시는 esbuild). 번들되지 않는 패키지가 있으면 빌드가 `SERVER_DIR` 안에 운영용 `node_modules`를 두게 한다. 어느 쪽이든 네이티브 모듈은 안 된다 — SQLite는 `better-sqlite3`가 아니라 내장 `node:sqlite`를 쓴다.
+
+여기서 서버가 할 수 없는 것 둘: **WebSocket**(gateway가 `501`로 답한다)과 **응답 뒤에 남긴 일** — 앱이 잠들면 끊길 수 있으니 요청 안에서 끝낸다.
 
 - 빌드는 **개발 머신에서** 한다. 폰에서는 빌드하지 않고, 묶음에 네이티브 모듈(`*.node`)이 있으면 안 된다.
 - 런타임은 `guest/node.lock`의 Node(`/opt/node/bin/node`) 하나뿐이다.
@@ -277,6 +286,7 @@ make secrets APP=jobs    # names only, never values
 
 | 이런 것이 보이면 | 이렇게 한다 |
 | ---------------- | ----------- |
+| `build-app: no server.mjs or server.js in …` | 빌드가 서버를 `SERVER_DIR` 맨 위에 두지 않았다 — `build`의 출력 경로를 본다 |
 | `make deploy`가 `native module`로 멈춤 | 의존성이 컴파일된 `.node` 파일을 담고 있다 — 빼거나 순수 JS 대안을 쓴다 |
 | `app-manifest: … does not include 127.0.0.1` | `allow`가 있는 `public` 앱 — `allow`를 지우거나 `"127.0.0.1/32"`를 넣는다 |
 | `app-manifest: warning: … lan but has no [server] allow` | 터널이 절대 닿지 않게 `allow = ["192.168.0.0/16"]`을 넣는다 |
@@ -301,6 +311,7 @@ make secrets APP=jobs    # names only, never values
 | 정적 사이트의 `_redirects` · `_headers`, `make new-app`, 빌드 때 `npm audit` | v0.4.0 | v0.1.4 |
 | pnpm과 yarn, workspace, `build.env` | v0.5.0 | v0.1.4 |
 | `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
+| Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
 
 ## 참고
 

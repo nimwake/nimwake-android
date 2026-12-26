@@ -11,7 +11,7 @@
 #   make logs APP=blog [FOLLOW=1]  그 앱의 출력과 Core의 사건 (LINES=200으로 더)
 #   make verify                    사람 손 없이 도는 기기 검증 전부 (APP_HOST=블로그 host)
 #   make secret APP=blog KEY=X < f 앱의 비밀을 폰에 (표준 입력으로만) · make secrets APP=blog — 이름만
-#   make new-app NAME=about KIND=static|next [HOST=…] [EXPOSURE=public]  예시에서 새 앱 — 겹치지 않는 port
+#   make new-app NAME=about KIND=static|next|server [HOST=…] [EXPOSURE=public]  예시에서 새 앱 — 겹치지 않는 port
 #   make upgrade REV=v0.1.2        nimwake-android를 올린다 — lock · 이 머신 · 폰(Core · Host Layer) · 앱 전부 재배포
 #
 # .env (커밋하지 않는다): NIMWAKE_DEVICE, CLOUDFLARE_TOKEN_FILE — .env.example 참고
@@ -33,7 +33,7 @@ setup:
 	echo "nimwake-android $$(git -C $(NA) rev-parse --short HEAD) ($$rev)"
 
 # 폰에서는 빌드하지 않는다 — 여기서 만들어 bundle/로. 패키지 매니저는 lock 파일로 정한다(npm · pnpm · yarn).
-# apps/<앱>/build.env가 있으면 읽는다 — 앱마다 BUILD_CMD · STATIC_DIR · NIMWAKE_PM (make upgrade도 지킨다)
+# apps/<앱>/build.env가 있으면 읽는다 — 앱마다 BUILD_CMD · STATIC_DIR · SERVER_DIR · NIMWAKE_PM (make upgrade도 지킨다)
 build:
 	@set -a; [ ! -f apps/$(APP)/build.env ] || . ./apps/$(APP)/build.env; set +a; \
 	$(NA)/scripts/build-app.sh apps/$(APP)/app apps/$(APP)/bundle

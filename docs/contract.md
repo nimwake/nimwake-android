@@ -20,7 +20,7 @@ This page lists everything a consumer repo or an operator may rely on. **From v1
 apps/<name>/
   nimwake.toml   Core manifest
   exposure       public | lan  (missing means lan)
-  build.env      optional — BUILD_CMD, STATIC_DIR, NIMWAKE_PM for this app
+  build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           source, built on your machine (package.json + a lock file), or a symlink to it
   bundle/        what runs on the phone — produced by the build, never built on the phone
 ```
@@ -86,7 +86,7 @@ Consumer template:
 
 ```sh
 make setup
-make new-app NAME=<name> KIND=static|next
+make new-app NAME=<name> KIND=static|next|server
 make deploy APP=<name>
 make rollback APP=<name>
 make ingress

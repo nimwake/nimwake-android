@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Node 서버 앱** (#110): 템플릿 `apps/api`(`node:http` · `node:sqlite` · 토큰 · `SIGTERM`)와 `make new-app KIND=server`. `build-app.sh`는 `build.env`의 `SERVER_DIR`이 있으면 그 디렉터리를 그대로 묶는다 — 맨 위에 `server.mjs`나 `server.js`가 있어야 하고, 네이티브 모듈(`*.node`)이 있으면 이전 묶음을 두고 거절한다. `static` · `next`는 그대로다. `tests/build/server.sh`가 CI에서 묶고 띄워 본다
+
 ### Fixed
 
 - `make deploy-app`이 멀쩡한 release를 되돌릴 수 있었다 — `allow`에 `127.0.0.1`이 없는 앱을 확인하는 순간 LAN의 다른 요청이 앱을 깨우면 `STARTING` + 403을 실패로 읽었다. 이제 상태가 정해질 때까지 기다린다: `RUNNING`이면 성공, `FAILED`면 되돌린다 (#106)
