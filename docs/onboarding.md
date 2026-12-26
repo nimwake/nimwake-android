@@ -54,7 +54,7 @@ cp .env.example .env  # NIMWAKE_DEVICE, CLOUDFLARE_TOKEN_FILE — never commit .
 
 ```text
 repo=nimwake/nimwake-android
-rev=v0.5.0
+rev=v0.6.0
 ```
 
 - `rev` is a **release tag or a commit SHA** — never `main`, which moves under you.

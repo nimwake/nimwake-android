@@ -8,6 +8,14 @@
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-26
+
+Node 서버 앱(`KIND=server`)과 내 기기에서만 여는 앱(`exposure`의 `tailnet`). Core는 그대로 `v0.1.6`이고, 그 스케줄러의 문제 셋(nimwake#124 · #125 · #126)을 알리고 피한다.
+
+**올릴 때:** `[schedule]`에 `keep_awake_seconds = 600`을 베껴 썼다면 0으로 바꾼다(nimwake#125). 네트워크 감시 수정은 `make restart` 뒤에 들어간다 — `make upgrade`는 재시작까지 한다.
+
+**기기 검증:** 서버 앱과 `tailnet` 배포는 폰에서 확인했다(2026-12-26). 네트워크 감시 수정과 첫 일정 경고는 개발 머신의 테스트까지이고, 다른 네트워크에서의 tailnet 접속 · 재부팅 뒤 재연결은 확인 전이다(#109).
+
 ### Added
 
 - **내 기기에서만 여는 앱 — `exposure`의 `tailnet`** (#109): `lan`과 같되 폰의 `NIMWAKE_TAILNET_ALLOW`를 앱의 `allow`에 합친다. 기본값은 없다 — `100.64.0.0/10`은 통신사 CGNAT 대역이기도 해서 직접 고른다. ingress에는 넘기지 않는다

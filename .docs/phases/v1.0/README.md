@@ -42,7 +42,7 @@ v1.0은 '기능이 다 있다'가 아니라 **'개인 레포가 이 레포를 �
 ## v1.0에 넣지 않는 것
 
 - **Rust `nimwake-hostd`** ([Phase 2 01](../phase-2/01-nimwake-hostd.md)) — 계약을 바꾸지 않고 구현만 바꾸는 일이라 v1.0 뒤 minor로 할 수 있다. 빌드 방식(D-A9)은 사용자 결정이다
-- Tailscale(사용자 결정: 나중에), Caddy(root 없이 80 · 443 불가), 두 번째 플랫폼([Phase 2](../phase-2/README.md#android-고유와-플랫폼-공통))
+- Tailscale을 이 레포가 설치 · 감시하는 것 — 안드로이드 앱을 쓰고, 이 레포는 앱의 `tailnet` 노출만 맡는다(v0.6.0, #109). Caddy(root 없이 80 · 443 불가), 두 번째 플랫폼([Phase 2](../phase-2/README.md#android-고유와-플랫폼-공통))
 
 ---
 
