@@ -8,6 +8,18 @@
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-26
+
+Node 서버 앱(`KIND=server`)과 내 기기에서만 여는 앱(`exposure`의 `tailnet`). **Core가 `v0.1.7`로 오른다** — 예정된 깨움(`[schedule]`)의 버그 셋을 고쳤다. `[schedule]`을 쓴다면 올린다.
+
+**올릴 때:** Core는 `make restart` 뒤에 들어간다 — `make upgrade`는 재시작까지 한다. 예약 때문에 `allow`에 넣은 `127.0.0.1/32`는 뺀다(터널도 함께 들어온다). 공개 앱의 예약 경로는 `Nimwake-Scheduled: 1` 헤더로 가른다.
+
+**기기 검증:** 서버 앱과 `tailnet` 배포는 폰에서 확인했다(2026-12-26). **Core v0.1.7과 네트워크 감시 수정은 폰에서 확인 전이다** — Core의 세 수정은 개발 머신(x86_64)에서 재현 시험으로 봤다. 다른 네트워크에서의 tailnet 접속 · 재부팅 뒤 재연결은 확인 전이다(#109).
+
+### Core
+
+- **Core `v0.1.7`** (`a2b1ed8`, nimwake#127) — 재적재로 더한 첫 `[schedule]`이 재시작 없이 돈다(nimwake#124: 폰에서 사흘 동안 0회였다) · 한 앱의 `keep_awake_seconds`가 다른 앱의 일정을 막지 않는다(#125) · 예약 요청이 `allow`에 걸리지 않고 `Nimwake-Scheduled: 1`이 붙는다(#126)
+
 ### Added
 
 - **내 기기에서만 여는 앱 — `exposure`의 `tailnet`** (#109): `lan`과 같되 폰의 `NIMWAKE_TAILNET_ALLOW`를 앱의 `allow`에 합친다. 기본값은 없다 — `100.64.0.0/10`은 통신사 CGNAT 대역이기도 해서 직접 고른다. ingress에는 넘기지 않는다
@@ -16,8 +28,9 @@
 
 ### Fixed
 
-- **첫 `[schedule]` 앱을 배포해도 서버를 재시작할 때까지 깨우지 않는 것을 알린다** (#95, nimwake#124) — Core v0.1.6은 시작할 때 일정이 없으면 스케줄러를 띄우지 않고, 재적재는 조용히 성공한다. `make deploy`와 `make doctor`가 `make restart`를 하라고 알린다. `make test-schedule`도 같은 이유로 사흘 동안 0회를 셌다
-- `[schedule]` 예시의 `keep_awake_seconds`를 600에서 0으로 — 그 시간만큼 다른 앱의 일정이 늦거나 사라진다 (nimwake#125)
+- `[schedule]` 앱을 배포할 때 폰에서 도는 Core가 v0.1.6 이하면 `make deploy`와 `make doctor`가 알린다 (#95)
+- 배포 검사가 LAN 전용 `allow`와 `[schedule] path`를 함께 쓰는 앱을 거부하지 않는다 — Core v0.1.7에서는 된다
+- `[schedule]` 예시의 `keep_awake_seconds`를 600에서 0으로 — 일을 요청 안에서 끝내면 필요 없다
 - 네트워크 감시가 VPN 인터페이스(`tun*`)를 네트워크로 셌다 — Tailscale을 켠 폰은 Wi-Fi가 끊겨도 `OFFLINE`이 되지 않는다. 이제 뺀다 (#109)
 - `make deploy-app`이 멀쩡한 release를 되돌릴 수 있었다 — `allow`에 `127.0.0.1`이 없는 앱을 확인하는 순간 LAN의 다른 요청이 앱을 깨우면 `STARTING` + 403을 실패로 읽었다. 이제 상태가 정해질 때까지 기다린다: `RUNNING`이면 성공, `FAILED`면 되돌린다 (#106)
 - `make deploy-app`의 확인 요청이 시간 안에 답을 받지 못하면 **되돌리지 않고 멈췄다** — 뜨지 않는 release의 manifest가 그대로 남았다. 이제 이전 release로 되돌린다

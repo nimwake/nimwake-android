@@ -54,7 +54,7 @@ cp .env.example .env  # NIMWAKE_DEVICE, CLOUDFLARE_TOKEN_FILE — never commit .
 
 ```text
 repo=nimwake/nimwake-android
-rev=v0.5.0
+rev=v0.6.0
 ```
 
 - `rev`에는 **릴리스 태그나 commit SHA**를 적는다. 계속 움직이는 `main`은 쓰지 않는다.
@@ -237,23 +237,23 @@ git commit -am "nimwake-android v0.1.2"
 
 ## 7. 주기 작업과 웹훅
 
-잠든 앱은 자기 cron을 돌리지 못한다. **Core가 정해진 시각에 깨우거나**(Core v0.1.6 이상), 폰 밖에서 호출한다.
+잠든 앱은 자기 cron을 돌리지 못한다. **Core가 정해진 시각에 깨우거나**(Core v0.1.7 이상을 쓴다), 폰 밖에서 호출한다.
 
 ```toml
 # apps/jobs/nimwake.toml
 [schedule]
 wake = "0 18 * * *"        # UTC, not local time — 03:00 in Korea
-keep_awake_seconds = 0     # other apps' schedules wait this long too — see below
+keep_awake_seconds = 0     # extra time to stay up after the job answers
 path = "/cron/nightly"     # requested once after waking
 ```
 
 - **`wake`는 UTC다.** cron 다섯 칸. `make deploy`가 내 시간대의 시각을 보여 주니 확인한다.
 - **`path`가 없으면 아무 일도 일어나지 않는다** — 웹 서버는 뜨기만 한다. 작업은 그 경로 뒤에 둔다.
-- **첫 일정은 재시작이 한 번 필요하다.** Core v0.1.6은 서버가 시작할 때 `[schedule]`이 있는 앱이 있어야 스케줄러를 띄운다([nimwake#124](https://github.com/nimwake/nimwake/issues/124)). 첫 예약 앱을 배포한 뒤 `make restart`를 한 번 한다 — 필요하면 `make deploy`가 알려 준다.
-- **`keep_awake_seconds`는 `0`으로 두고 일은 요청 안에서 끝낸다.** Core는 앱을 하나씩 깨우고 이 시간만큼 기다린다. 그동안 다른 앱의 일정이 늦거나 사라진다([nimwake#125](https://github.com/nimwake/nimwake/issues/125)). 답할 때까지는 앱이 어차피 깨어 있다. 오래 걸리는 작업도 같으니 앱끼리 시각을 떨어뜨린다.
+- **Core v0.1.6으로는 모자라다.** 첫 일정이 재시작을 기다리고, 앱끼리 서로 늦추고, LAN만 받는 `allow`가 작업을 거절한다. 폰이 아직 그 버전이면 `make deploy`가 경고한다 — `make upgrade`가 v0.1.7로 올린다.
+- **일은 요청 안에서 끝내고** `keep_awake_seconds`는 `0`으로 둔다. 답할 때까지 앱은 깨어 있다. 앞의 회차가 끝나지 않았는데 다음 시각이 되면 그 회차는 로그에 경고를 남기고 건너뛴다. 같은 분의 앱들은 함께 뜬다 — 메모리가 빠듯한 폰이면 시각을 떨어뜨린다.
 - **놓친 실행은 건너뛴다. 따라잡지 않는다.** 폰이 꺼져 있거나 그 순간 서버가 재시작되면 그 회차는 사라진다. 작업 시각 앞뒤로 배포나 `make restart`를 하지 않고, 한 번 건너뛰어도 괜찮게 만든다.
-- **요청은 `127.0.0.1`에서 gateway를 지나온다.** `allow`가 있는 앱은 `"127.0.0.1/32"`를 넣어야 한다. 없으면 403이다(배포가 거부한다). 터널도 같은 주소에서 오므로, 넣으면 Cloudflare에 이름을 잘못 등록했을 때 앱이 열린다.
-- **공개 앱이면 그 경로는 인터넷에서도 닿는다.** `X-Forwarded-For`가 정확히 `127.0.0.1`일 때만 작업을 받는다 — 터널로 온 요청은 앞에 방문자 주소가 붙는다.
+- **`allow`는 이 요청에 걸리지 않는다.** 요청이 앱으로 바로 가므로 LAN 전용 앱에 `"127.0.0.1/32"`가 필요 없다 — 이것 때문에 넣었다면 뺀다. 터널도 함께 들어온다.
+- **공개 앱이면 그 경로는 인터넷에서도 닿는다.** `Nimwake-Scheduled: 1` 헤더가 있을 때만 작업을 받는다 — 밖에서 온 요청에서는 gateway가 이 헤더를 지운다(Core v0.1.7. 그 전 버전은 지우지 않는다).
 
 | 필요한 것 | 쓰는 것 |
 | --------- | ------- |
@@ -340,7 +340,8 @@ make secrets APP=jobs    # names only, never values
 | 폰 밖으로 알리기와 생존 신호(`NIMWAKE_ALERT_URL`, `NIMWAKE_HEARTBEAT_URL`), `make secret` | v0.3.0 | v0.1.4 |
 | 정적 사이트의 `_redirects` · `_headers`, `make new-app`, 빌드 때 `npm audit` | v0.4.0 | v0.1.4 |
 | pnpm과 yarn, workspace, `build.env` | v0.5.0 | v0.1.4 |
-| `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
+| `[server] aliases` | v0.5.0 | v0.1.6 |
+| `[schedule]` | v0.6.0(v0.5.0에는 알려진 버그) | v0.1.7 |
 | Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
 | `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 

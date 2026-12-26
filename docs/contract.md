@@ -33,7 +33,7 @@ Manifest rules the deploy enforces before touching the phone:
 | `[server] host`, `aliases` | the public hostname, plus other names for the same app (Core v0.1.6); `aliases` on one line |
 | `[server] port` | 1024–65535, not 8080, unique on the phone |
 | `[server] allow` | one line. A `public` app must include `127.0.0.1` or leave `allow` out; a `lan` app without it gets a warning, a `tailnet` app is refused |
-| `[schedule]` | `wake` is required and UTC. With `path`, `allow` must include `127.0.0.1` or be absent; without `path` a warning |
+| `[schedule]` | `wake` is required and UTC; without `path` a warning. Core v0.1.7: the request carries `Nimwake-Scheduled: 1` and `allow` does not apply to it |
 | `[runtime] command` | `/opt/node/bin/node` or a binary under `/opt/nimwake/bin/` |
 | `working_dir`, `NIMWAKE_DATA_DIR`, `NIMWAKE_SECRETS_DIR` | never set them — the deploy fills them |
 | bundle | no native modules (`*.node`) |
