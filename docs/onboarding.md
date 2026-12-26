@@ -243,12 +243,14 @@ An app that is asleep cannot run its own cron. **Core can wake it on a schedule*
 # apps/jobs/nimwake.toml
 [schedule]
 wake = "0 18 * * *"        # UTC, not local time — 03:00 in Korea
-keep_awake_seconds = 600   # keep it up for 10 minutes after waking
+keep_awake_seconds = 0     # other apps' schedules wait this long too — see below
 path = "/cron/nightly"     # requested once after waking
 ```
 
 - **`wake` is UTC.** Five cron fields. `make deploy` prints the time in your own zone so you can check it.
 - **Without `path` nothing happens** — a web server just starts. Put the job behind that path.
+- **The first schedule needs one restart.** Core v0.1.6 starts its scheduler only if some app had a `[schedule]` when the server started ([nimwake#124](https://github.com/nimwake/nimwake/issues/124)). After deploying your first scheduled app, run `make restart` once — `make deploy` tells you when it is needed.
+- **Keep `keep_awake_seconds` at `0` and finish the job inside the request.** Core wakes apps one at a time and waits for this time, so another app's schedule runs late or is skipped ([nimwake#125](https://github.com/nimwake/nimwake/issues/125)). The app stays up until it answers anyway. A long job has the same effect: keep the apps' times apart.
 - **A missed run is skipped, not caught up.** If the phone is off, or the server restarts at that moment, that run is gone. Don't deploy or `make restart` right around a job's time, and make the job safe to skip.
 - **The request goes through the gateway from `127.0.0.1`.** On an app with `allow`, add `"127.0.0.1/32"` or the request gets 403 (the deploy refuses this). A tunnel comes from the same address, so that opens the app to a mis-registered Cloudflare name.
 - **On a public app that path is reachable from the internet.** Accept the job only when `X-Forwarded-For` is exactly `127.0.0.1` — a request through the tunnel has the visitor's address in front of it.

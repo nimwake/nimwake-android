@@ -24,7 +24,7 @@ NEXT_TELEMETRY_DISABLED = "1"
 #   path  깨운 뒤 요청 하나를 보낸다. 없으면 뜨기만 하고 아무 일도 하지 않는다
 # [schedule]
 # wake = "0 18 * * *"
-# keep_awake_seconds = 600
+# keep_awake_seconds = 0   # 이 시간만큼 다른 앱의 일정도 기다린다 (nimwake#125) — 일은 요청 안에서 끝낸다
 # path = "/cron/nightly"
 
 [lifecycle]

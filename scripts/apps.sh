@@ -144,6 +144,10 @@ fi
 mv "$stage/bundle" "$rel"
 echo "  bundle: $(du -sk "$rel" | cut -f1) KB → /home/nimwake/apps/$name/releases/$id"
 cur="$manifests/$name/nimwake.toml"
+# 이 daemon에 스케줄러가 있는가 — Core v0.1.6은 시작할 때 일정이 하나도 없으면 띄우지 않고, 재적재로 더해도
+# 띄우지 않는다(nimwake#124). 바꾸기 전의 manifest들로 판단한다. Core가 고쳐지면 이 표시와 doctor의 항목을 뺀다
+no_scheduler="$HOME/.nimwake-host/run/no-scheduler"
+grep -qs '^[[:space:]]*\[schedule\]' "$manifests"/*/nimwake.toml && had_schedule=1 || had_schedule=""
 prev=""
 if [ -f "$cur" ]; then
 	prev="$stage/prev.toml"
@@ -223,6 +227,13 @@ case "$was $exposure" in
 (*public*) echo "  exposure $was → $exposure — the ingress picks it up on the next make restart" ;;
 (*) echo "  exposure $was → $exposure" ;;
 esac
+if grep -q '^[[:space:]]*\[schedule\]' "$cur"; then
+	[ -n "$had_schedule" ] || echo "$daemon" >"$no_scheduler"
+	# 표시의 pid가 지금 daemon이면 아직 재시작하지 않았다 — 두 번째 예약 앱도 돌지 않는다
+	if [ "$(cat "$no_scheduler" 2>/dev/null)" = "$daemon" ]; then
+		echo "  warning: $name will NOT be woken on its schedule until the server restarts — Core started without any schedule (nimwake#124). Run make restart (it restarts every app)"
+	fi
+fi
 # 최근 keep개, 그리고 current · previous는 남긴다 (PRD §19)
 cur_id="$(cat "$apps/$name/current")"
 prev_id="$(cat "$apps/$name/previous" 2>/dev/null || true)"

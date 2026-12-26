@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- **첫 `[schedule]` 앱을 배포해도 서버를 재시작할 때까지 깨우지 않는 것을 알린다** (#95, nimwake#124) — Core v0.1.6은 시작할 때 일정이 없으면 스케줄러를 띄우지 않고, 재적재는 조용히 성공한다. `make deploy`와 `make doctor`가 `make restart`를 하라고 알린다. `make test-schedule`도 같은 이유로 사흘 동안 0회를 셌다
+- `[schedule]` 예시의 `keep_awake_seconds`를 600에서 0으로 — 그 시간만큼 다른 앱의 일정이 늦거나 사라진다 (nimwake#125)
 - 네트워크 감시가 VPN 인터페이스(`tun*`)를 네트워크로 셌다 — Tailscale을 켠 폰은 Wi-Fi가 끊겨도 `OFFLINE`이 되지 않는다. 이제 뺀다 (#109)
 - `make deploy-app`이 멀쩡한 release를 되돌릴 수 있었다 — `allow`에 `127.0.0.1`이 없는 앱을 확인하는 순간 LAN의 다른 요청이 앱을 깨우면 `STARTING` + 403을 실패로 읽었다. 이제 상태가 정해질 때까지 기다린다: `RUNNING`이면 성공, `FAILED`면 되돌린다 (#106)
 - `make deploy-app`의 확인 요청이 시간 안에 답을 받지 못하면 **되돌리지 않고 멈췄다** — 뜨지 않는 release의 manifest가 그대로 남았다. 이제 이전 release로 되돌린다
