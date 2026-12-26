@@ -10,10 +10,13 @@
 
 ### Added
 
+- **내 기기에서만 여는 앱 — `exposure`의 `tailnet`** (#109): `lan`과 같되 폰의 `NIMWAKE_TAILNET_ALLOW`를 앱의 `allow`에 합친다. 기본값은 없다 — `100.64.0.0/10`은 통신사 CGNAT 대역이기도 해서 직접 고른다. ingress에는 넘기지 않는다
+- **폰의 기본 도메인 — `NIMWAKE_BASE_DOMAIN`** (#109): 공개 앱이 아닌 앱을 배포할 때 `<name>.<기본 도메인>`을 `aliases`에 더한다. 두 값 모두 `host.conf`에 한 번만 적고 배포 때 반영한다. `make doctor`가 옛 값인 앱 · tailnet 주소로 gateway가 답하는지 · 유심이 있는데 CGNAT 대역 전체를 여는지를 본다. 비워 두면 전과 같다
 - **Node 서버 앱** (#110): 템플릿 `apps/api`(`node:http` · `node:sqlite` · 토큰 · `SIGTERM`)와 `make new-app KIND=server`. `build-app.sh`는 `build.env`의 `SERVER_DIR`이 있으면 그 디렉터리를 그대로 묶는다 — 맨 위에 `server.mjs`나 `server.js`가 있어야 하고, 네이티브 모듈(`*.node`)이 있으면 이전 묶음을 두고 거절한다. `static` · `next`는 그대로다. `tests/build/server.sh`가 CI에서 묶고 띄워 본다
 
 ### Fixed
 
+- 네트워크 감시가 VPN 인터페이스(`tun*`)를 네트워크로 셌다 — Tailscale을 켠 폰은 Wi-Fi가 끊겨도 `OFFLINE`이 되지 않는다. 이제 뺀다 (#109)
 - `make deploy-app`이 멀쩡한 release를 되돌릴 수 있었다 — `allow`에 `127.0.0.1`이 없는 앱을 확인하는 순간 LAN의 다른 요청이 앱을 깨우면 `STARTING` + 403을 실패로 읽었다. 이제 상태가 정해질 때까지 기다린다: `RUNNING`이면 성공, `FAILED`면 되돌린다 (#106)
 - `make deploy-app`의 확인 요청이 시간 안에 답을 받지 못하면 **되돌리지 않고 멈췄다** — 뜨지 않는 release의 manifest가 그대로 남았다. 이제 이전 release로 되돌린다
 

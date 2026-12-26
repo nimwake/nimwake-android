@@ -73,7 +73,7 @@ make setup
 ```text
 apps/<name>/
   nimwake.toml   Core manifest — name, host, port, command, lifecycle
-  exposure       public | lan (missing means lan)
+  exposure       public | lan | tailnet (missing means lan)
   build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           your project's source (package.json + a lock file), or a symlink to it
   bundle/        build output — created by make deploy, ignored by git
@@ -102,7 +102,7 @@ make new-app NAME=www KIND=static HOST=www.example.com EXPOSURE=public
 | `[server] allow` | LAN 전용 앱만: `["192.168.0.0/16"]`(내 LAN 대역, 한 줄로) |
 | `working_dir` | **적지 않는다** — 배포가 채운다 |
 
-그리고 `apps/about/exposure`: 터널로 공개하려면 `public`, 집 안에서만 쓰려면 `lan`.
+그리고 `apps/about/exposure`: 터널로 공개하려면 `public`, 집 안에서만 쓰려면 `lan`. 집에 더해 밖의 내 기기에서도 열려면 `tailnet`([Tailscale](#내-기기에서만--tailscale)).
 
 배포가 대신 검사하는 규칙(`make deploy`가 폰을 건드리기 전에 거부하거나 경고한다):
 
@@ -178,6 +178,33 @@ make status
 ```
 
 도메인 여러 개가 터널 하나, 폰 한 대를 함께 쓸 수 있다. 각각을 Public Hostname으로 추가하고 앱마다 `host`를 따로 준다.
+
+### 내 기기에서만 — Tailscale
+
+앱을 공개하지 않고 어디서나 연다. 폰의 도메인과 tailnet 주소는 **폰에 한 번만** 적고, 앱에는 적지 않는다.
+
+1. 폰과 내 기기에 Tailscale 앱을 설치하고 로그인한다. 폰의 Android VPN 설정에서 **Always-on VPN은 켜고**, **VPN 없이 연결 차단은 끈다**. Tailscale의 배터리 사용은 **제한 없음**으로 둔다. Tailscale 관리 페이지에서 폰의 **key expiry를 끈다** — 기본은 180일 뒤 로그아웃이다.
+2. 도메인의 DNS에 레코드 하나를 넣는다: `*.home.example.com` → `A` → 폰의 tailnet 주소(`100.x.y.z`, DNS only). MagicDNS는 기기마다 이름이 하나인데 앱은 저마다 이름이 필요하다. 이 주소에는 내 tailnet의 기기만 접속할 수 있다.
+3. 폰에 기본 도메인과 받을 주소(내 기기들의 tailnet 주소)를 적는다. `NIMWAKE_LISTEN`을 바꿨으면 `make restart`를 한다. 나머지 둘은 앱을 배포할 때 반영된다:
+
+```text
+# ~/.nimwake-host/host.conf on the phone
+NIMWAKE_LISTEN=0.0.0.0:8080
+NIMWAKE_BASE_DOMAIN=home.example.com
+NIMWAKE_TAILNET_ALLOW="100.101.102.103/32 100.101.102.104/32"
+```
+
+`100.64.0.0/10`이면 tailnet 전체를 받지만, 통신사도 같은 대역을 쓴다. 유심이 있는 폰에서는 같은 통신망의 다른 사람이 들어올 수 있으니 내 기기 주소만 적는다.
+
+4. 앱을 `tailnet`으로 만들고 배포한다:
+
+```sh
+make new-app NAME=notes KIND=server EXPOSURE=tailnet
+make deploy APP=notes
+curl http://notes.home.example.com:8080/   # from any device on your tailnet
+```
+
+배포는 `public`이 아닌 앱의 `aliases`에 `<name>.<기본 도메인>`을, `tailnet` 앱의 `allow`에 tailnet 주소를 더하고, 더한 것을 보여 준다. `tailnet` 앱은 ingress에 넘기지 않는다. 두 값을 바꾸면 앱을 다시 배포한다 — nimwake-android의 `make doctor`가 아직 옛 값인 앱을 알려 주고, tailnet 주소로 gateway가 답하는지도 본다.
 
 ## 6. 매일
 
@@ -291,6 +318,7 @@ make secrets APP=jobs    # names only, never values
 | `app-manifest: … does not include 127.0.0.1` | `allow`가 있는 `public` 앱 — `allow`를 지우거나 `"127.0.0.1/32"`를 넣는다 |
 | `app-manifest: warning: … lan but has no [server] allow` | 터널이 절대 닿지 않게 `allow = ["192.168.0.0/16"]`을 넣는다 |
 | `apps: release … did not start (…) — rolling back` | 새 release가 시작하다 죽었다. 메시지 아래 로그가 이유다. 이전 release가 다시 응답한다 |
+| `app-manifest: … the phone has no tailnet range` | 폰의 `host.conf`에 `NIMWAKE_TAILNET_ALLOW`를 적는다 |
 | `core: … keeping the current set` | Core가 manifest를 거부했다(port 중복, 잘못된 CIDR …). 배포가 이전 것으로 되돌렸다 — 메시지를 읽는다 |
 | 정적 사이트에서 `/`는 되는데 `/about`이 404 | 클라이언트 라우터면 `SPA = "1"` |
 | gateway가 503 | 폰 메모리가 부족하다(`NIMWAKE_MIN_FREE_MEMORY_MB`) — 깨어 있는 앱을 줄이거나 임계값을 낮춘다 |
@@ -312,6 +340,7 @@ make secrets APP=jobs    # names only, never values
 | pnpm과 yarn, workspace, `build.env` | v0.5.0 | v0.1.4 |
 | `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
 | Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
+| `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## 참고
 

@@ -284,3 +284,60 @@ schedule() { # TOML 줄들
 	[ "$status" -eq 1 ]
 	[[ "$output" == *"aliases 는 한 줄로"* ]]
 }
+
+# 폰의 기본 도메인 · tailnet 대역 (#109)
+@test "a tailnet app needs its own allow, and is not tied to the tunnel" {
+	echo tailnet >"$app/exposure"
+	run "$m" check "$app"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"tailnet but has no [server] allow"* ]]
+	awk '{ print } /^port = / { print "allow = [\"192.168.0.0/16\"]" }' "$app/nimwake.toml" >"$app/t" && mv "$app/t" "$app/nimwake.toml"
+	run "$m" check "$app"
+	echo "$output"
+	[ "$output" = "blog blog.example.com 3102 tailnet" ]
+}
+
+@test "expose leaves the manifest alone when the phone sets nothing, and for a public app" {
+	run "$m" expose "$app/nimwake.toml" blog lan "" ""
+	[ "$status" -eq 0 ]
+	[ "$output" = "$(cat "$app/nimwake.toml")" ]
+	run "$m" expose "$app/nimwake.toml" blog public home.example.com 100.64.0.0/10
+	[ "$output" = "$(cat "$app/nimwake.toml")" ]
+	# lan 앱은 tailnet 대역을 받지 않는다
+	run "$m" expose "$app/nimwake.toml" blog lan "" 100.64.0.0/10
+	[ "$output" = "$(cat "$app/nimwake.toml")" ]
+}
+
+@test "expose adds the base domain and merges the tailnet range, without duplicates" {
+	awk '{ print } /^port = / { print "allow = [\"192.168.0.0/16\", \"100.1.1.1/32\",] # my LAN" }' "$app/nimwake.toml" >"$app/t" && mv "$app/t" "$app/nimwake.toml"
+	run "$m" expose "$app/nimwake.toml" blog tailnet home.example.com "100.1.1.1/32 100.1.1.2/32"
+	echo "$output"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output" | grep -qx 'aliases = \["blog.home.example.com"\]'
+	printf '%s\n' "$output" | grep -qx 'allow = \["192.168.0.0/16", "100.1.1.1/32", "100.1.1.2/32"\] # my LAN'
+	[ "$(printf '%s\n' "$output" | grep -c '^aliases')" -eq 1 ]
+	# 이미 있는 aliases에는 붙이고, 두 번 돌려도 같다
+	sed 's/^port = .*/&\
+aliases = ["www.example.com"]/' "$app/nimwake.toml" >"$app/a.toml"
+	"$m" expose "$app/a.toml" blog lan home.example.com "" >"$app/b.toml"
+	grep -qx 'aliases = \["www.example.com", "blog.home.example.com"\]' "$app/b.toml"
+	[ "$("$m" expose "$app/b.toml" blog lan home.example.com "")" = "$(cat "$app/b.toml")" ]
+	# 자기 host와 같은 이름은 Core가 거부한다 — 더하지 않는다
+	run "$m" expose "$app/nimwake.toml" blog lan example.com ""
+	[[ "$output" != *aliases* ]]
+}
+
+@test "expose refuses a tailnet app without a range, a range that opens the tunnel, and a bad domain" {
+	run "$m" expose "$app/nimwake.toml" blog tailnet home.example.com ""
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"NIMWAKE_TAILNET_ALLOW"* ]]
+	for bad in 0.0.0.0/0 127.0.0.1/32 "100.64.0.0/10 ::/0"; do
+		run "$m" expose "$app/nimwake.toml" blog tailnet "" "$bad"
+		[ "$status" -eq 1 ]
+		[[ "$output" == *"tunnel"* ]]
+	done
+	run "$m" expose "$app/nimwake.toml" blog lan 'a"b.com' ""
+	[ "$status" -eq 1 ]
+	run "$m" expose "$app/nimwake.toml" blog tailnet "" '1.1.1.1"'
+	[ "$status" -eq 1 ]
+}

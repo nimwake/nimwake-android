@@ -100,7 +100,17 @@ cmd_deploy() {
 	# 1) 묶음과 manifest를 기기의 stage로 (표준 입력을 tar가 쓴다 — 스크립트는 다음 ssh로)
 	tmp="$(mktemp -d)"
 	trap 'rm -rf "$tmp"' EXIT
-	"$root/scripts/app-manifest.sh" render "$dir/nimwake.toml" "$workdir" "/home/nimwake/data/$name" "/home/nimwake/secrets/$name" >"$tmp/nimwake.toml"
+	# 폰의 기본 도메인 · tailnet 대역 — 앱이 아니라 폰의 host.conf에 한 번만 있다 (#109). 셸 파일이므로 폰에서 읽는다
+	conf="$(ssh "$device" 'f="$HOME/.nimwake-host/host.conf"; [ ! -f "$f" ] || . "$f"; printf "%s|%s\n" "${NIMWAKE_BASE_DOMAIN:-}" "${NIMWAKE_TAILNET_ALLOW:-}"' </dev/null)"
+	conf="$(printf '%s\n' "$conf" | tail -n 1)"
+	base="${conf%%|*}"
+	tailnet="${conf#*|}"
+	"$root/scripts/app-manifest.sh" expose "$dir/nimwake.toml" "$name" "$exposure" "$base" "$tailnet" >"$tmp/exposed.toml"
+	if ! cmp -s "$dir/nimwake.toml" "$tmp/exposed.toml"; then
+		echo "  from the phone's host.conf:"
+		diff "$dir/nimwake.toml" "$tmp/exposed.toml" | sed -n 's/^> /    /p'
+	fi
+	"$root/scripts/app-manifest.sh" render "$tmp/exposed.toml" "$workdir" "/home/nimwake/data/$name" "/home/nimwake/secrets/$name" >"$tmp/nimwake.toml"
 	mkdir -p "$tmp/bundle"
 	(cd "$dir/bundle" && tar -cf - .) | (cd "$tmp/bundle" && tar -xf -)
 	(cd "$tmp" && tar -cf - nimwake.toml bundle) |
@@ -109,7 +119,7 @@ cmd_deploy() {
 	# 2) 기기에서: soak 대상 확인 → release로 옮김 → manifest 교체 → SIGHUP → 거부면 되돌림 → 정리
 	on_device "$(
 		cat <<'EOF'
-name="$1"; host="$2"; id="$3"; stage="$HOME/$4"; force="$5"; exposure="$6"; no_verify="$7"; keep=3
+name="$1"; host="$2"; id="$3"; stage="$HOME/$4"; force="$5"; exposure="$6"; no_verify="$7"; settings="$8"; keep=3
 trap 'rm -rf "$stage"' EXIT
 s="$HOME/.nimwake-host/run/soak.active"
 if [ -f "$s" ] && [ "$force" != 1 ] && [ "$(cut -d' ' -f3 "$s")" = "$host" ]; then
@@ -205,9 +215,14 @@ echo "$id" >"$apps/$name/current"
 # 노출 선언 — ingress provider는 public 앱의 host만 받는다 (host/lib/ingress.sh, Phase 2 04)
 was="$(cat "$apps/$name/exposure" 2>/dev/null || echo lan)"
 echo "$exposure" >"$apps/$name/exposure"
-if [ "$was" != "$exposure" ]; then
-	echo "  exposure $was → $exposure — the ingress picks it up on the next make restart"
-fi
+# 이 release에 넣은 폰의 설정 — 바뀌면 doctor가 다시 배포할 앱으로 알린다 (#109)
+printf '%s\n' "$settings" >"$apps/$name/host-settings"
+# ingress가 보는 것은 public뿐이다 — lan ↔ tailnet은 재시작이 필요 없다
+case "$was $exposure" in
+("$exposure $exposure") ;;
+(*public*) echo "  exposure $was → $exposure — the ingress picks it up on the next make restart" ;;
+(*) echo "  exposure $was → $exposure" ;;
+esac
 # 최근 keep개, 그리고 current · previous는 남긴다 (PRD §19)
 cur_id="$(cat "$apps/$name/current")"
 prev_id="$(cat "$apps/$name/previous" 2>/dev/null || true)"
@@ -219,7 +234,7 @@ ls -1 "$apps/$name/releases" | sort -r | tail -n +$((keep + 1)) | while read -r 
 done
 echo "  ok — the next request to $host starts release $id"
 EOF
-	)" "$name" "$host" "$id" "$stage" "${FORCE:-}" "$exposure" "${NO_VERIFY:-}"
+	)" "$name" "$host" "$id" "$stage" "${FORCE:-}" "$exposure" "${NO_VERIFY:-}" "$conf"
 }
 
 cmd_rollback() {

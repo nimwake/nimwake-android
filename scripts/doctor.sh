@@ -197,6 +197,56 @@ else
 	fi
 fi
 
+# Tailscale (#109) — 폰에 기본 도메인이나 tailnet 대역을 적었거나 tailnet 앱이 있을 때만 본다
+conf_value() { (. "$conf" >/dev/null 2>&1; eval "printf '%s' \"\${$1:-}\""); }
+base="$(conf_value NIMWAKE_BASE_DOMAIN)"
+tailnet="$(conf_value NIMWAKE_TAILNET_ALLOW)"
+listen="$(conf_value NIMWAKE_LISTEN)"
+stale=""
+tailnet_apps=""
+for d in "$rootfs"/home/nimwake/apps/*/; do
+	a="$(basename "$d")"
+	[ -f "$d/current" ] && [ -f "$rootfs/home/nimwake/.nimwake/apps/$a/nimwake.toml" ] || continue
+	e="$(cat "$d/exposure" 2>/dev/null || echo lan)"
+	[ "$e" != public ] || continue
+	was="$(cat "$d/host-settings" 2>/dev/null || echo "|")"
+	[ "${was%%|*}" = "$base" ] || { stale="$stale $a"; continue; }
+	if [ "$e" = tailnet ]; then
+		tailnet_apps="$tailnet_apps $a"
+		[ "${was#*|}" = "$tailnet" ] || stale="$stale $a"
+	fi
+done
+if [ -n "$base$tailnet$tailnet_apps" ]; then
+	# "인터페이스 주소" — 100.64.0.0/10에 드는 것만
+	cgnat="$(ifconfig 2>/dev/null | awk '
+		/^[^ \t]/ { name = $1; sub(/:$/, "", name); next }
+		$1 == "inet" { split($2, o, "."); if (o[1] == 100 && o[2] >= 64 && o[2] <= 127) print name, $2 }')"
+	ts="$(printf '%s\n' "$cgnat" | sed -n 's/^tun[^ ]* //p' | head -n 1)"
+	if [ -z "$ts" ]; then
+		warn "no tailnet address — open the Tailscale app and connect; turn on Always-on VPN so it comes back after a reboot"
+	else
+		tcode="$(curl -s -o /dev/null -m 5 -w '%{http_code}' -H 'Host: nimwake-health.invalid' "http://$ts:${listen##*:}/" 2>/dev/null || true)"
+		if [ "$tcode" = 404 ]; then
+			ok "gateway answers on the tailnet address $ts"
+		else
+			warn "gateway does not answer on the tailnet address $ts (http $tcode) — NIMWAKE_LISTEN=0.0.0.0:8080, make restart"
+		fi
+	fi
+	case " $tailnet " in
+	(*" 100.64.0.0/10 "*)
+		case "$(getprop gsm.sim.state 2>/dev/null)" in
+		(*LOADED* | *READY*) warn "NIMWAKE_TAILNET_ALLOW is all of 100.64.0.0/10 and the phone has a SIM — carriers use that range too, so others on the mobile network could reach tailnet apps. List your devices instead (100.x.y.z/32)" ;;
+		(*) ok "tailnet range $tailnet, no SIM" ;;
+		esac
+		;;
+	esac
+	if [ -n "$stale" ]; then
+		warn "base domain or tailnet range changed since these apps were deployed:$stale — deploy them again"
+	else
+		ok "every app has the phone's base domain (${base:-none}) and tailnet range (${tailnet:-none})"
+	fi
+fi
+
 log="$HOME/.nimwake-host/logs/boot.log"
 if [ ! -f "$log" ]; then
 	warn "no boot.log — Termux:Boot has not run 10-nimwake yet"

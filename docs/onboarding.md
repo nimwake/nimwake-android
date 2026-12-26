@@ -73,7 +73,7 @@ Each app is a folder under `apps/`:
 ```text
 apps/<name>/
   nimwake.toml   Core manifest — name, host, port, command, lifecycle
-  exposure       public | lan (missing means lan)
+  exposure       public | lan | tailnet (missing means lan)
   build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           your project's source (package.json + a lock file), or a symlink to it
   bundle/        build output — created by make deploy, ignored by git
@@ -102,7 +102,7 @@ Check `apps/about/nimwake.toml` — what each field means:
 | `[server] allow` | only for LAN-only apps: `["192.168.0.0/16"]` (your LAN, on one line) |
 | `working_dir` | **leave it out** — deploy fills it in |
 
-And `apps/about/exposure`: `public` to publish it through the tunnel, `lan` to keep it at home.
+And `apps/about/exposure`: `public` to publish it through the tunnel, `lan` to keep it at home, `tailnet` for home plus your own devices anywhere ([Tailscale](#only-to-your-own-devices--tailscale)).
 
 **A Node server** needs `SERVER_DIR=dist` (its build output, a folder inside the app) in `build.env`, with `server.js` or `server.mjs` at the top — the same file `command` runs. What `apps/api` shows, and your own server should do:
 
@@ -178,6 +178,33 @@ make status
 ```
 
 Several domains can share one tunnel and one phone — add each as a Public Hostname and give each app its own `host`.
+
+### Only to your own devices — Tailscale
+
+Reach your apps from anywhere without publishing them. The phone's domain and tailnet addresses are set **once on the phone**; your apps never mention them.
+
+1. Install the Tailscale app on the phone and on your devices, and sign in. On the phone, in Android's VPN settings, turn **Always-on VPN on** and **Block connections without VPN off**, and set Tailscale's battery use to **Unrestricted**. In the Tailscale admin console, **disable key expiry** for the phone — by default it signs out after 180 days.
+2. In your domain's DNS, add one record: `*.home.example.com` → `A` → the phone's tailnet address (`100.x.y.z`, DNS only). MagicDNS gives a device one name, and several apps need one each. Only devices on your tailnet can connect to that address.
+3. On the phone, set the base domain and the addresses to let in — your devices' tailnet addresses. If `NIMWAKE_LISTEN` changed, `make restart`; the other two take effect when an app is deployed:
+
+```text
+# ~/.nimwake-host/host.conf on the phone
+NIMWAKE_LISTEN=0.0.0.0:8080
+NIMWAKE_BASE_DOMAIN=home.example.com
+NIMWAKE_TAILNET_ALLOW="100.101.102.103/32 100.101.102.104/32"
+```
+
+`100.64.0.0/10` lets in the whole tailnet, but mobile carriers use the same range: on a phone with a SIM, others on that network could get in. List your devices there.
+
+4. Make the app `tailnet` and deploy it:
+
+```sh
+make new-app NAME=notes KIND=server EXPOSURE=tailnet
+make deploy APP=notes
+curl http://notes.home.example.com:8080/   # from any device on your tailnet
+```
+
+The deploy adds `<name>.<base domain>` to the `aliases` of every app that is not `public`, and the tailnet addresses to the `allow` of `tailnet` apps, and prints what it added. `tailnet` is never handed to the ingress. After changing either value, deploy the apps again — `make doctor` in nimwake-android names the ones still on the old value, and checks that the gateway answers on the tailnet address.
 
 ## 6. Day to day
 
@@ -291,6 +318,7 @@ make secrets APP=jobs    # names only, never values
 | `app-manifest: … does not include 127.0.0.1` | a `public` app with `allow` — remove `allow`, or add `"127.0.0.1/32"` |
 | `app-manifest: warning: … lan but has no [server] allow` | add `allow = ["192.168.0.0/16"]` so the tunnel can never reach it |
 | `apps: release … did not start (…) — rolling back` | the new release crashed on start; the log lines below the message show why. The previous release is serving again |
+| `app-manifest: … the phone has no tailnet range` | set `NIMWAKE_TAILNET_ALLOW` in the phone's `host.conf` |
 | `core: … keeping the current set` | Core rejected the manifest (duplicate port, bad CIDR …); deploy restored the previous one — read the message |
 | `/about` is 404 on a static site, `/` works | set `SPA = "1"` for client-side routers |
 | 503 from the gateway | the phone is short on memory (`NIMWAKE_MIN_FREE_MEMORY_MB`) — fewer awake apps, or a lower threshold |
@@ -312,6 +340,7 @@ make secrets APP=jobs    # names only, never values
 | pnpm and yarn, workspaces, `build.env` | v0.5.0 | v0.1.4 |
 | `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
 | Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
+| `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## Reference
 

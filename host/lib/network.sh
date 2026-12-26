@@ -17,13 +17,14 @@
 # 실기기에서 확인한 것 (Android 13, F-Droid Termux): ifconfig(인자 없이)는 ioctl이라 동작하고
 # `ifconfig wlan0`과 `ip`(/system/bin/ip 포함)는 막힌다. ping은 게이트웨이까지 된다.
 
-# lo가 아닌 UP · RUNNING 인터페이스 중 IPv4가 있는 첫 것을 "이름 주소"로 출력한다
+# lo가 아닌 UP · RUNNING 인터페이스 중 IPv4가 있는 첫 것을 "이름 주소"로 출력한다.
+# VPN(tun — Tailscale)은 뺀다: Wi-Fi가 끊겨도 올라와 있어, 세면 OFFLINE을 놓친다 (#109)
 net_interface() {
 	ifconfig 2>/dev/null | awk '
 		/^[^ \t]/ {
 			name = $1
 			sub(/:$/, "", name)
-			up = ($0 ~ /[<,]UP[,>]/ && $0 ~ /[<,]RUNNING[,>]/ && name != "lo")
+			up = ($0 ~ /[<,]UP[,>]/ && $0 ~ /[<,]RUNNING[,>]/ && name != "lo" && name !~ /^tun/)
 			next
 		}
 		up && $1 == "inet" && $2 != "127.0.0.1" {

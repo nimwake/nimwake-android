@@ -174,3 +174,28 @@ rolled_back() {
 	rolled_back
 	[[ "$output" == *"no answer in 15s"* ]]
 }
+
+# 폰의 host.conf에 한 번 적은 값이 앱의 manifest에 들어간다 (#109)
+@test "deploy adds the phone's base domain and tailnet range, and records them for doctor" {
+	printf 'NIMWAKE_BASE_DOMAIN=home.example.com\nNIMWAKE_TAILNET_ALLOW="100.1.1.1/32 100.1.1.2/32"\n' >"$host_dir/host.conf"
+	echo tailnet >"$app/exposure"
+	deploy_with 403 0 SLEEPING
+	kept
+	grep -qx 'aliases = \["blog.home.example.com"\]' "$manifest"
+	grep -qx 'allow = \["192.168.0.0/16", "100.1.1.1/32", "100.1.1.2/32"\]' "$manifest"
+	[ "$(cat "$apps/host-settings")" = "home.example.com|100.1.1.1/32 100.1.1.2/32" ]
+	[ "$(cat "$apps/exposure")" = tailnet ]
+	[[ "$output" == *"exposure lan → tailnet"* ]]
+	[[ "$output" != *"make restart"* ]]
+	# 앱 저장소의 manifest는 그대로다
+	! grep -q 'home.example.com\|100.1.1' "$app/nimwake.toml"
+}
+
+@test "deploy refuses a tailnet app before touching the phone when it has no tailnet range" {
+	echo tailnet >"$app/exposure"
+	deploy_with 200 0 RUNNING
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"NIMWAKE_TAILNET_ALLOW"* ]]
+	[ "$(cat "$manifest")" = '# old manifest' ]
+	[ "$(ls "$apps/releases")" = old ]
+}

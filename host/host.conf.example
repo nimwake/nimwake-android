@@ -4,6 +4,14 @@
 # LAN에서 접근하려면 연다. 비우면 Core 기본값 127.0.0.1:8080 (Core PRD §74 — 노출은 opt-in)
 #NIMWAKE_LISTEN=0.0.0.0:8080
 
+# 내 기기에서만 집 밖에서도 — Tailscale (#109, 온보딩 5절). 배포할 때 앱의 manifest에 더한다: 바꾸면 앱을 다시 배포한다
+# (make doctor가 아직 옛 값인 앱을 알린다). 재시작은 필요 없다
+#   BASE_DOMAIN    공개 앱이 아닌 앱에 <name>.<기본 도메인>을 aliases로. DNS에 *.<기본 도메인> → 폰의 tailnet 주소를 한 번 등록한다
+#   TAILNET_ALLOW  exposure=tailnet인 앱이 받을 주소, 공백으로 구분. 100.64.0.0/10은 통신사 CGNAT 대역이기도 하다 —
+#                  유심이 있는 폰은 내 기기의 주소만 적는다: "100.101.102.103/32 100.101.102.104/32"
+#NIMWAKE_BASE_DOMAIN=home.example.com
+#NIMWAKE_TAILNET_ALLOW="100.64.0.0/10"
+
 # Core control socket (§85 · §86, Core v0.1.2+) — 상태를 로그 파싱 없이: 폰에서 `nimwake status`.
 # 짧은 디렉터리 ~/.nimwake-host/run/core만 proot 안 /run/nimwake로 bind한다. 0이면 끈다(옛 Core binary용)
 #NIMWAKE_CONTROL_SOCKET=1

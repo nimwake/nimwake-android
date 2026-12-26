@@ -19,7 +19,7 @@ This page lists everything a consumer repo or an operator may rely on. **From v1
 ```text
 apps/<name>/
   nimwake.toml   Core manifest
-  exposure       public | lan  (missing means lan)
+  exposure       public | lan | tailnet  (missing means lan)
   build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           source, built on your machine (package.json + a lock file), or a symlink to it
   bundle/        what runs on the phone — produced by the build, never built on the phone
@@ -32,7 +32,7 @@ Manifest rules the deploy enforces before touching the phone:
 | `name` | lowercase letters, digits, `-` — it becomes a path on the phone |
 | `[server] host`, `aliases` | the public hostname, plus other names for the same app (Core v0.1.6); `aliases` on one line |
 | `[server] port` | 1024–65535, not 8080, unique on the phone |
-| `[server] allow` | one line. A `public` app must include `127.0.0.1` or leave `allow` out; a `lan` app without it gets a warning |
+| `[server] allow` | one line. A `public` app must include `127.0.0.1` or leave `allow` out; a `lan` app without it gets a warning, a `tailnet` app is refused |
 | `[schedule]` | `wake` is required and UTC. With `path`, `allow` must include `127.0.0.1` or be absent; without `path` a warning |
 | `[runtime] command` | `/opt/node/bin/node` or a binary under `/opt/nimwake/bin/` |
 | `working_dir`, `NIMWAKE_DATA_DIR`, `NIMWAKE_SECRETS_DIR` | never set them — the deploy fills them |
@@ -54,7 +54,7 @@ What the app is given:
 | `deploy-app` | the bundle becomes a new release; Core reloads without touching other apps; the new release is woken once and **rolled back if it does not start** (`NO_VERIFY=1` skips that); the last three releases are kept |
 | `rollback-app` | back to the previous release |
 | `remove-app` | the app stops and leaves routing; its releases and data stay on the phone |
-| `exposure` | only `public` apps are handed to the ingress |
+| `exposure` | only `public` apps are handed to the ingress. `tailnet` is `lan` plus the phone's `NIMWAKE_TAILNET_ALLOW`, added to the app's `allow` |
 
 ## Commands
 
@@ -109,6 +109,8 @@ On the phone: `nimwake-host start | stop | status | logs [N]`, and `nimwake` —
 | Key | Meaning |
 | --- | ------- |
 | `NIMWAKE_LISTEN` | gateway address. Empty = Core's default `127.0.0.1:8080`; `0.0.0.0:8080` opens it to the LAN |
+| `NIMWAKE_BASE_DOMAIN` | the deploy adds `<name>.<base domain>` to the `aliases` of every app that is not `public`. Empty = off. Takes effect when an app is deployed |
+| `NIMWAKE_TAILNET_ALLOW` | addresses a `tailnet` app also accepts, CIDRs separated by spaces. No default — a `tailnet` deploy is refused without it. Takes effect when an app is deployed |
 | `NIMWAKE_CONTROL_SOCKET` | `1` (default) runs Core with its control socket |
 | `NIMWAKE_ISOLATED` | `1` (default) runs Core and apps in an isolated proot |
 | `NIMWAKE_MIN_FREE_MEMORY_MB` | Core's memory admission and idle eviction threshold. Empty = off |
