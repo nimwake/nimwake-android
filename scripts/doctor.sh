@@ -104,6 +104,13 @@ else
 	warn "nimwaked is not running (stopped with make stop, or the boot failed)"
 fi
 
+# 시작한 뒤에 첫 [schedule]을 배포한 daemon — 재시작 전에는 예약이 돌지 않는다 (nimwake#124, scripts/apps.sh)
+pending="$(cat "$HOME/.nimwake-host/run/no-scheduler" 2>/dev/null || true)"
+if [ -n "$pending" ] && [ "$pending" = "$(pgrep -f '^/opt/nimwake/bin/nimwaked' | head -n 1)" ] &&
+	grep -qs '^[[:space:]]*\[schedule\]' "$PREFIX"/var/lib/proot-distro/containers/ubuntu/rootfs/home/nimwake/.nimwake/apps/*/nimwake.toml; then
+	warn "scheduled apps are not being woken — the server started before the first [schedule] was deployed (nimwake#124). make restart"
+fi
+
 # supervisor가 종료를 기록하지 못하고 사라진 마지막 때 (nimwake-host start가 남긴다). 재부팅이면 정상이다.
 # 폰이 켜진 채 사라졌다면 Android가 Termux를 내렸다 — Termux:Boot는 다시 돌지 않아 사람이 Termux를 열 때까지 꺼져 있다
 lost="$HOME/.nimwake-host/run/last-unclean"

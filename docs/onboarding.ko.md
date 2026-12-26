@@ -243,12 +243,14 @@ git commit -am "nimwake-android v0.1.2"
 # apps/jobs/nimwake.toml
 [schedule]
 wake = "0 18 * * *"        # UTC, not local time — 03:00 in Korea
-keep_awake_seconds = 600   # keep it up for 10 minutes after waking
+keep_awake_seconds = 0     # other apps' schedules wait this long too — see below
 path = "/cron/nightly"     # requested once after waking
 ```
 
 - **`wake`는 UTC다.** cron 다섯 칸. `make deploy`가 내 시간대의 시각을 보여 주니 확인한다.
 - **`path`가 없으면 아무 일도 일어나지 않는다** — 웹 서버는 뜨기만 한다. 작업은 그 경로 뒤에 둔다.
+- **첫 일정은 재시작이 한 번 필요하다.** Core v0.1.6은 서버가 시작할 때 `[schedule]`이 있는 앱이 있어야 스케줄러를 띄운다([nimwake#124](https://github.com/nimwake/nimwake/issues/124)). 첫 예약 앱을 배포한 뒤 `make restart`를 한 번 한다 — 필요하면 `make deploy`가 알려 준다.
+- **`keep_awake_seconds`는 `0`으로 두고 일은 요청 안에서 끝낸다.** Core는 앱을 하나씩 깨우고 이 시간만큼 기다린다. 그동안 다른 앱의 일정이 늦거나 사라진다([nimwake#125](https://github.com/nimwake/nimwake/issues/125)). 답할 때까지는 앱이 어차피 깨어 있다. 오래 걸리는 작업도 같으니 앱끼리 시각을 떨어뜨린다.
 - **놓친 실행은 건너뛴다. 따라잡지 않는다.** 폰이 꺼져 있거나 그 순간 서버가 재시작되면 그 회차는 사라진다. 작업 시각 앞뒤로 배포나 `make restart`를 하지 않고, 한 번 건너뛰어도 괜찮게 만든다.
 - **요청은 `127.0.0.1`에서 gateway를 지나온다.** `allow`가 있는 앱은 `"127.0.0.1/32"`를 넣어야 한다. 없으면 403이다(배포가 거부한다). 터널도 같은 주소에서 오므로, 넣으면 Cloudflare에 이름을 잘못 등록했을 때 앱이 열린다.
 - **공개 앱이면 그 경로는 인터넷에서도 닿는다.** `X-Forwarded-For`가 정확히 `127.0.0.1`일 때만 작업을 받는다 — 터널로 온 요청은 앞에 방문자 주소가 붙는다.

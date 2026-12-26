@@ -199,3 +199,40 @@ rolled_back() {
 	[ "$(cat "$manifest")" = '# old manifest' ]
 	[ "$(ls "$apps/releases")" = old ]
 }
+
+# Core는 시작할 때 일정이 없으면 스케줄러를 띄우지 않는다 (nimwake#124)
+add_schedule() {
+	printf '\n[schedule]\nwake = "0 18 * * *"\n' >>"$app/nimwake.toml"
+}
+
+@test "the first schedule on a running daemon needs a restart, and the deploy keeps saying so until then" {
+	add_schedule
+	deploy_with 403 0 SLEEPING
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"NOT be woken on its schedule"* ]]
+	[ "$(cat "$host_dir/run/no-scheduler")" = "$(cat "$t/daemon.pid")" ]
+	# 이제 manifest에 일정이 있지만 daemon은 그대로다
+	sleep 1.1
+	deploy_with 403 0 SLEEPING
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"NOT be woken on its schedule"* ]]
+	# 재시작하면 pid가 바뀐다
+	echo 1 >"$host_dir/run/no-scheduler"
+	sleep 1.1
+	deploy_with 403 0 SLEEPING
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"NOT be woken"* ]]
+}
+
+@test "no schedule warning when another app was scheduled already, or the app has none" {
+	deploy_with 403 0 SLEEPING
+	[[ "$output" != *"NOT be woken"* ]]
+	mkdir -p "$rootfs/home/nimwake/.nimwake/apps/other"
+	printf '[schedule]\nwake = "* * * * *"\n' >"$rootfs/home/nimwake/.nimwake/apps/other/nimwake.toml"
+	add_schedule
+	sleep 1.1
+	deploy_with 403 0 SLEEPING
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"NOT be woken"* ]]
+	[ ! -e "$host_dir/run/no-scheduler" ]
+}
