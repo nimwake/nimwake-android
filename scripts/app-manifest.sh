@@ -93,7 +93,7 @@ schedule_value() {
 }
 
 # [schedule] (Core §89) — wake는 UTC다. 깨우기만 하므로 웹 서버 모양의 앱은 path가 있어야 일을 한다.
-# 예약 요청은 Core가 127.0.0.1에서 gateway로 보낸다 — allow에 없으면 매번 403이고 앱은 깨어나기만 한다
+# 예약 요청은 gateway를 지나지 않고 앱으로 바로 간다 — allow와 상관없다 (Core v0.1.7, nimwake#126)
 check_schedule() {
 	grep -q '^[[:space:]]*\[schedule\][[:space:]]*$' "$toml" || return 0
 	_wake="$(schedule_value wake)"
@@ -101,8 +101,6 @@ check_schedule() {
 	[ -n "$_wake" ] || fail "[schedule] wake 가 없다 — wake = \"0 18 * * *\" (UTC)"
 	if [ -z "$_path" ]; then
 		echo "app-manifest: warning: $name [schedule] has no path — the app is woken but nothing asks it to work. Add path = \"/cron/...\"" >&2
-	elif [ "${_has_allow:-no}" = yes ] && [ "${_tunnel:-no}" = no ]; then
-		fail "$name [schedule] path would get 403 — Core sends the scheduled request through the gateway from 127.0.0.1, and allow does not include it. Add \"127.0.0.1/32\" to allow (a tunnel request then gets through too — see the onboarding), or remove allow"
 	fi
 	# 가장 흔한 실수 — 지역 시간으로 적는다. 분과 시가 숫자면 이 머신의 시각으로 보여 준다
 	_min="${_wake%% *}"
@@ -140,7 +138,6 @@ check_allow() {
 		fi
 		return 0
 	fi
-	_has_allow=yes
 	case "$_line" in
 	*\]*) ;;
 	*) fail "allow 는 한 줄로 적는다 — allow = [\"192.168.0.0/16\"] (이 검사는 TOML을 해석하지 않는다)" ;;

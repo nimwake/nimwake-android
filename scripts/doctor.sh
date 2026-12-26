@@ -104,11 +104,12 @@ else
 	warn "nimwaked is not running (stopped with make stop, or the boot failed)"
 fi
 
-# 시작한 뒤에 첫 [schedule]을 배포한 daemon — 재시작 전에는 예약이 돌지 않는다 (nimwake#124, scripts/apps.sh)
-pending="$(cat "$HOME/.nimwake-host/run/no-scheduler" 2>/dev/null || true)"
-if [ -n "$pending" ] && [ "$pending" = "$(pgrep -f '^/opt/nimwake/bin/nimwaked' | head -n 1)" ] &&
-	grep -qs '^[[:space:]]*\[schedule\]' "$PREFIX"/var/lib/proot-distro/containers/ubuntu/rootfs/home/nimwake/.nimwake/apps/*/nimwake.toml; then
-	warn "scheduled apps are not being woken — the server started before the first [schedule] was deployed (nimwake#124). make restart"
+# 메모리에서 도는 Core가 v0.1.6 이하면 예약이 돌지 않거나 밀리거나 403이다 (nimwake#124 · #125 · #126)
+if grep -qs '^[[:space:]]*\[schedule\]' "$PREFIX"/var/lib/proot-distro/containers/ubuntu/rootfs/home/nimwake/.nimwake/apps/*/nimwake.toml; then
+	running="$("$PREFIX/var/lib/proot-distro/containers/ubuntu/rootfs/opt/nimwake/bin/nimwake" status --json --socket "$HOME/.nimwake-host/run/core/nimwake.sock" 2>/dev/null | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+	case "$running" in
+	(0.0.* | 0.1.[0-6] | 0.1.[0-6]-*) warn "scheduled apps may not be woken — the server runs Core $running, fixed in v0.1.7: make fetch-core deploy, then make restart" ;;
+	esac
 fi
 
 # supervisor가 종료를 기록하지 못하고 사라진 마지막 때 (nimwake-host start가 남긴다). 재부팅이면 정상이다.

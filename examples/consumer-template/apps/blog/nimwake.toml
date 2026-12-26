@@ -21,10 +21,11 @@ NEXT_TELEMETRY_DISABLED = "1"
 
 # 정해진 시각에 깨우기 (Core §89) — 쓰려면 주석을 푼다. nimwake-android 온보딩 7절
 #   wake  cron 다섯 칸, **UTC다 — 지역 시간이 아니다.** "0 18 * * *"는 한국 시간 새벽 3시
-#   path  깨운 뒤 요청 하나를 보낸다. 없으면 뜨기만 하고 아무 일도 하지 않는다
+#   path  깨운 뒤 요청 하나를 보낸다. 없으면 뜨기만 하고 아무 일도 하지 않는다.
+#         공개 앱이면 Nimwake-Scheduled: 1 헤더가 있을 때만 작업을 받는다 (Core v0.1.7)
 # [schedule]
 # wake = "0 18 * * *"
-# keep_awake_seconds = 0   # 이 시간만큼 다른 앱의 일정도 기다린다 (nimwake#125) — 일은 요청 안에서 끝낸다
+# keep_awake_seconds = 0   # 답한 뒤에 더 깨어 있을 시간 — 일은 요청 안에서 끝낸다
 # path = "/cron/nightly"
 
 [lifecycle]

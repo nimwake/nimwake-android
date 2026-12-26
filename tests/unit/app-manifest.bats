@@ -258,24 +258,14 @@ schedule() { # TOML 줄들
 	[[ "$output" == *"wake 가 없다"* ]]
 }
 
-@test "a [schedule] path on an app whose allow leaves out 127.0.0.1 is refused — it would always get 403" {
+# 예약 요청은 앱으로 바로 간다 — allow에 127.0.0.1을 넣어 터널까지 열 이유가 없다 (nimwake#126)
+@test "a [schedule] path works with a LAN-only allow" {
 	with_allow '["192.168.0.0/16"]'
 	schedule 'wake = "0 18 * * *"\npath = "/cron/x"'
 	run "$m" check "$app"
-	[ "$status" -eq 1 ]
-	[[ "$output" == *"would get 403"* ]]
-}
-
-@test "the same app passes once 127.0.0.1 is allowed, or with no path" {
-	with_allow '["192.168.0.0/16", "127.0.0.1/32"]'
-	schedule 'wake = "0 18 * * *"\npath = "/cron/x"'
-	run "$m" check "$app"
+	echo "$output"
 	[ "$status" -eq 0 ]
-
-	sed -i.bak '/^path = /d' "$app/nimwake.toml"
-	sed -i.bak 's/, "127.0.0.1\/32"//' "$app/nimwake.toml"
-	run "$m" check "$app"
-	[ "$status" -eq 0 ]
+	[[ "$output" != *warning* ]]
 }
 
 @test "aliases must stay on one line" {

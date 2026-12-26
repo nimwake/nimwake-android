@@ -1,4 +1,4 @@
 repo=nimwake/nimwake
-tag=v0.1.6
-rev=f2efa5e241af331353f5cc425dff100fa6fe1f72
-note=Core v0.1.6 — §87 [server] aliases · §89 [schedule] 예정된 깨움(UTC, 놓친 실행은 건너뛴다). v0.1.5는 태그만 있고 릴리스가 없다 (#95)
+tag=v0.1.7
+rev=a2b1ed88694509fd75fd9d8b35511ec5048d323e
+note=Core v0.1.7 — §89 [schedule]의 버그 셋을 고쳤다 (nimwake#124 · #125 · #126) (#95)

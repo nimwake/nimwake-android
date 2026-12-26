@@ -237,23 +237,23 @@ git commit -am "nimwake-android v0.1.2"
 
 ## 7. Scheduled jobs and webhooks
 
-An app that is asleep cannot run its own cron. **Core can wake it on a schedule** (Core v0.1.6 or later), or something outside the phone can call it.
+An app that is asleep cannot run its own cron. **Core can wake it on a schedule** (use Core v0.1.7 or later), or something outside the phone can call it.
 
 ```toml
 # apps/jobs/nimwake.toml
 [schedule]
 wake = "0 18 * * *"        # UTC, not local time — 03:00 in Korea
-keep_awake_seconds = 0     # other apps' schedules wait this long too — see below
+keep_awake_seconds = 0     # extra time to stay up after the job answers
 path = "/cron/nightly"     # requested once after waking
 ```
 
 - **`wake` is UTC.** Five cron fields. `make deploy` prints the time in your own zone so you can check it.
 - **Without `path` nothing happens** — a web server just starts. Put the job behind that path.
-- **The first schedule needs one restart.** Core v0.1.6 starts its scheduler only if some app had a `[schedule]` when the server started ([nimwake#124](https://github.com/nimwake/nimwake/issues/124)). After deploying your first scheduled app, run `make restart` once — `make deploy` tells you when it is needed.
-- **Keep `keep_awake_seconds` at `0` and finish the job inside the request.** Core wakes apps one at a time and waits for this time, so another app's schedule runs late or is skipped ([nimwake#125](https://github.com/nimwake/nimwake/issues/125)). The app stays up until it answers anyway. A long job has the same effect: keep the apps' times apart.
+- **Core v0.1.6 is not enough.** There a first schedule waits for a restart, apps delay each other, and a LAN-only `allow` turns the job away. `make deploy` warns when the phone still runs it — `make upgrade` moves it to v0.1.7.
+- **Finish the job inside the request** and leave `keep_awake_seconds` at `0`: the app stays up until it answers. If the previous run is still going when the next one is due, that one is skipped with a warning in the log. Apps due at the same minute start together — on a phone short of memory, keep their times apart.
 - **A missed run is skipped, not caught up.** If the phone is off, or the server restarts at that moment, that run is gone. Don't deploy or `make restart` right around a job's time, and make the job safe to skip.
-- **The request goes through the gateway from `127.0.0.1`.** On an app with `allow`, add `"127.0.0.1/32"` or the request gets 403 (the deploy refuses this). A tunnel comes from the same address, so that opens the app to a mis-registered Cloudflare name.
-- **On a public app that path is reachable from the internet.** Accept the job only when `X-Forwarded-For` is exactly `127.0.0.1` — a request through the tunnel has the visitor's address in front of it.
+- **`allow` does not apply to it.** The request goes straight to the app, so a LAN-only app needs no `"127.0.0.1/32"` — remove it if you added it for this, because it also lets a tunnel in.
+- **On a public app that path is reachable from the internet.** Accept the job only when the request has the header `Nimwake-Scheduled: 1` — the gateway removes it from every request that comes from outside (Core v0.1.7; older versions let it through).
 
 | Need | Use |
 | ---- | --- |
@@ -340,7 +340,8 @@ make secrets APP=jobs    # names only, never values
 | Alerts off the phone and heartbeat (`NIMWAKE_ALERT_URL`, `NIMWAKE_HEARTBEAT_URL`), `make secret` | v0.3.0 | v0.1.4 |
 | `_redirects` · `_headers` for static sites, `make new-app`, `npm audit` at build | v0.4.0 | v0.1.4 |
 | pnpm and yarn, workspaces, `build.env` | v0.5.0 | v0.1.4 |
-| `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
+| `[server] aliases` | v0.5.0 | v0.1.6 |
+| `[schedule]` | v0.6.0 (v0.5.0 with known bugs) | v0.1.7 |
 | Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
 | `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 

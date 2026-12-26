@@ -50,7 +50,7 @@ if [ "$(wc -l <"$FAKE/states")" -gt 1 ]; then
 fi
 pid=null
 [ "$s" != RUNNING ] || pid=4242
-echo "{\"contract\":1,\"apps\":[{\"name\":\"blog\",\"host\":\"blog.local\",\"state\":\"$s\",\"active\":0,\"pending\":0,\"pid\":$pid}]}"
+echo "{\"contract\":1,\"version\":\"$(cat "$FAKE/core-version" 2>/dev/null || echo 0.1.7)\",\"apps\":[{\"name\":\"blog\",\"host\":\"blog.local\",\"state\":\"$s\",\"active\":0,\"pending\":0,\"pid\":$pid}]}"
 EOF
 	cat >"$t/bin/fake-daemon" <<'EOF'
 #!/bin/sh
@@ -200,39 +200,21 @@ rolled_back() {
 	[ "$(ls "$apps/releases")" = old ]
 }
 
-# Core는 시작할 때 일정이 없으면 스케줄러를 띄우지 않는다 (nimwake#124)
-add_schedule() {
-	printf '\n[schedule]\nwake = "0 18 * * *"\n' >>"$app/nimwake.toml"
-}
-
-@test "the first schedule on a running daemon needs a restart, and the deploy keeps saying so until then" {
-	add_schedule
+# Core v0.1.6까지는 예약이 돌지 않거나 밀리거나 403이었다 (nimwake#124 · #125 · #126)
+@test "a scheduled app on a Core before v0.1.7 gets a warning — by the running version, and only then" {
 	deploy_with 403 0 SLEEPING
 	[ "$status" -eq 0 ]
-	[[ "$output" == *"NOT be woken on its schedule"* ]]
-	[ "$(cat "$host_dir/run/no-scheduler")" = "$(cat "$t/daemon.pid")" ]
-	# 이제 manifest에 일정이 있지만 daemon은 그대로다
-	sleep 1.1
-	deploy_with 403 0 SLEEPING
-	[ "$status" -eq 0 ]
-	[[ "$output" == *"NOT be woken on its schedule"* ]]
-	# 재시작하면 pid가 바뀐다
-	echo 1 >"$host_dir/run/no-scheduler"
-	sleep 1.1
-	deploy_with 403 0 SLEEPING
-	[ "$status" -eq 0 ]
-	[[ "$output" != *"NOT be woken"* ]]
-}
-
-@test "no schedule warning when another app was scheduled already, or the app has none" {
-	deploy_with 403 0 SLEEPING
-	[[ "$output" != *"NOT be woken"* ]]
-	mkdir -p "$rootfs/home/nimwake/.nimwake/apps/other"
-	printf '[schedule]\nwake = "* * * * *"\n' >"$rootfs/home/nimwake/.nimwake/apps/other/nimwake.toml"
-	add_schedule
-	sleep 1.1
-	deploy_with 403 0 SLEEPING
-	[ "$status" -eq 0 ]
-	[[ "$output" != *"NOT be woken"* ]]
-	[ ! -e "$host_dir/run/no-scheduler" ]
+	[[ "$output" != *"before v0.1.7"* ]]
+	printf '\n[schedule]\nwake = "0 18 * * *"\npath = "/cron/x"\n' >>"$app/nimwake.toml"
+	for v in 0.1.6 0.1.7 0.1.10 0.2.0; do
+		echo "$v" >"$t/core-version"
+		sleep 1.1
+		deploy_with 403 0 SLEEPING
+		[ "$status" -eq 0 ]
+		if [ "$v" = 0.1.6 ]; then
+			[[ "$output" == *"runs Core 0.1.6"*"before v0.1.7"* ]]
+		else
+			[[ "$output" != *"before v0.1.7"* ]]
+		fi
+	done
 }
