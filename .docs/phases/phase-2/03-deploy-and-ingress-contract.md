@@ -146,6 +146,7 @@ examples/consumer-template/        → 소비처가 복사해 개인 레포를 �
 ├── apps/blog/nimwake.toml         host = "blog.example.com" (자리표시자)
 ├── apps/blog/                     Next.js 앱 (examples/blog와 같은 구성)
 ├── apps/site/                     정적 사이트 (Vite + TanStack Router) — 묶을 때 runtime/static-server.mjs가 server.mjs로
+├── apps/api/                      Node 서버 (node:http + node:sqlite) — build.env의 SERVER_DIR이 그대로 묶음이 된다
 ├── .env.example                   NIMWAKE_DEVICE · CLOUDFLARE_TUNNEL_TOKEN=… (실제 값은 넣지 않는다)
 └── Makefile                       build → nimwake-android의 deploy-app · 토큰을 secrets/로
 ```

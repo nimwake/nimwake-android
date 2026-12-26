@@ -1,0 +1,11 @@
+{
+  "name": "api",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/server.mjs --bundle --platform=node --target=node24 --outfile=dist/server.js",
+    "start": "node dist/server.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

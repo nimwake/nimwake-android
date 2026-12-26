@@ -11,7 +11,11 @@
 #   BUILD_CMD   빌드 명령을 바꾼다 (앱 폴더에서 돈다) — 예: "pnpm --filter about... build"로 내부 패키지까지
 # pnpm · yarn이 PATH에 없으면 Node에 든 corepack이 받는다 (package.json의 packageManager 버전).
 #
-# 두 종류를 안다 (next.config.*가 있으면 Next.js, 없으면 정적 사이트):
+# 세 종류를 안다 (SERVER_DIR이 있으면 서버, next.config.*가 있으면 Next.js, 없으면 정적 사이트):
+#   서버     SERVER_DIR(앱 폴더 안의 빌드 결과, 예: dist)을 그대로. 맨 위에 server.mjs나 server.js가 있어야 한다.
+#            종류를 추측하지 않는다 — 템플릿은 apps/<앱>/build.env에 적는다. 의존성은 한 파일로 번들하거나,
+#            안 되는 패키지가 있으면 빌드가 SERVER_DIR 안에 운영용 node_modules를 둔다
+#            manifest command = ["/opt/node/bin/node", "server.js"]
 #   Next.js  standalone: .next/standalone/(server.js + 필요한 node_modules)에 static · public을 더한다.
 #            manifest command = ["/opt/node/bin/node", "server.js"]
 #   정적     Vite · Vite + TanStack Router · Docusaurus …: `run build`의 결과(dist/ · build/ · out/,
@@ -96,6 +100,20 @@ esac
 if [ "$out" = / ] || [ "$out" = "$HOME" ] || [ "$out" = "$root" ]; then
 	echo "build-app: OUT_DIR $out 은 지울 수 없다" >&2
 	exit 1
+fi
+
+# 서버의 빌드 결과 — 앱 폴더 안의 하위 디렉터리만. "."이면 소스 · .env까지 묶인다. 빌드 전에 본다
+if [ -n "${SERVER_DIR:-}" ]; then
+	[ -z "${STATIC_DIR:-}" ] || {
+		echo "build-app: SERVER_DIR and STATIC_DIR are both set — an app is one kind" >&2
+		exit 2
+	}
+	case "/$SERVER_DIR/" in
+	//* | */../* | */./*)
+		echo "build-app: SERVER_DIR=$SERVER_DIR — a folder inside the app, like dist (not '.', '..' or an absolute path)" >&2
+		exit 2
+		;;
+	esac
 fi
 
 want="$(sed -n 's/^version=//p' "$root/guest/node.lock")"
@@ -202,11 +220,21 @@ audit_deps() {
 	fi
 }
 
+# 네이티브 모듈은 빌드 머신의 CPU용이다(x86_64) — 폰(aarch64)에서 로드되는 순간 깨진다
+refuse_native() {
+	native="$(cd "$1" && find . -name '*.node' | sed 's#^\./##')"
+	[ -n "$native" ] || return 0
+	echo "build-app: 네이티브 모듈이 묶음에 있다 — 폰(aarch64)에서 깨진다:" >&2
+	printf '%s\n' "$native" | sed 's/^/  /' >&2
+	exit 1
+}
+
 cd "$src"
 kind=static
 for f in next.config.js next.config.mjs next.config.ts next.config.cjs; do
 	[ -f "$f" ] && kind=next
 done
+[ -z "${SERVER_DIR:-}" ] || kind=server
 # shellcheck disable=SC2046 # "pm root"를 둘로 나눈다
 set -- $(detect_pm "$src")
 pm="$1"
@@ -219,6 +247,20 @@ if [ -n "${BUILD_CMD:-}" ]; then
 	NEXT_TELEMETRY_DISABLED=1 node_cmd sh -c "$BUILD_CMD"
 else
 	NEXT_TELEMETRY_DISABLED=1 node_cmd "$pm" run build
+fi
+
+if [ "$kind" = server ]; then
+	[ -f "$SERVER_DIR/server.mjs" ] || [ -f "$SERVER_DIR/server.js" ] || {
+		echo "build-app: no server.mjs or server.js in $SERVER_DIR/ after the build — SERVER_DIR is where the build puts the server" >&2
+		exit 1
+	}
+	# 옮기기 전에 본다 — 거절하면 이전 묶음이 그대로 남는다
+	refuse_native "$SERVER_DIR"
+	rm -rf "$out"
+	mkdir -p "$out"
+	cp -R "$SERVER_DIR/." "$out/"
+	echo "build-app: $name (server, $SERVER_DIR/, $pm) → $out ($(du -sk "$out" | cut -f1) KB, node v$want)"
+	exit 0
 fi
 
 if [ "$kind" = static ]; then
@@ -269,15 +311,9 @@ if [ -n "$rel" ]; then
 	echo "import(\"./$rel/server.js\");" >"$out/server.js"
 fi
 
-# 네이티브 모듈은 빌드 머신의 CPU용이다(x86_64) — 폰(aarch64)에서 로드되는 순간 깨진다.
-# sharp는 Next.js 이미지 최적화의 선택 의존성이다. 예시 앱은 images.unoptimized라 쓰지 않으므로 뺀다.
+# sharp는 네이티브 모듈이고 Next.js 이미지 최적화의 선택 의존성이다. 예시 앱은 images.unoptimized라 쓰지 않으므로 뺀다.
 # pnpm은 node_modules/.pnpm/sharp@… · @img+… 아래에 둔다
 find "$out" \( -type d -o -type l \) \( -name sharp -o -name '@img' -o -name 'sharp@*' -o -name '@img+*' \) -path '*node_modules*' -prune -exec rm -rf {} +
-native="$(find "$out" -name '*.node' | sed "s#^$out/##")"
-if [ -n "$native" ]; then
-	echo "build-app: 네이티브 모듈이 묶음에 있다 — 폰(aarch64)에서 깨진다:" >&2
-	printf '%s\n' "$native" | sed 's/^/  /' >&2
-	exit 1
-fi
+refuse_native "$out"
 
 echo "build-app: $name ($pm) → $out ($(du -sk "$out" | cut -f1) KB, node v$want)"

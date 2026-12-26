@@ -91,6 +91,31 @@ setup() {
 	[[ "$output" == *"KIND=rails"* ]]
 }
 
+@test "new-app KIND=server gives an app that passes the contract, with its build.env" {
+	run "$root/scripts/new-app.sh" "$repo/apps" notes server
+	echo "$output"
+	[ "$status" -eq 0 ]
+	grep -qx 'SERVER_DIR=dist' "$repo/apps/notes/build.env"
+	grep -qx 'PORT = "3200"' "$repo/apps/notes/nimwake.toml"
+	[ "$(grep -c '^allow' "$repo/apps/notes/nimwake.toml")" -eq 1 ]
+	[ "$(grep -c '"name": "notes"' "$repo/apps/notes/app/package-lock.json")" -eq 2 ]
+	mkdir -p "$repo/apps/notes/bundle"
+	run "$root/scripts/app-manifest.sh" check "$repo/apps/notes"
+	[ "$output" = "notes notes.example.com 3200 lan" ]
+}
+
+@test "SERVER_DIR must be a folder inside the app, and not next to STATIC_DIR — refused before the build" {
+	for dir in . .. ../dist dist/../.. ./dist /tmp; do
+		SERVER_DIR="$dir" run "$root/scripts/build-app.sh" "$repo/apps/api/app" "$BATS_TEST_TMPDIR/out"
+		echo "$dir: $output"
+		[ "$status" -eq 2 ]
+		[[ "$output" == *"SERVER_DIR=$dir"* ]]
+	done
+	SERVER_DIR=dist STATIC_DIR=dist run "$root/scripts/build-app.sh" "$repo/apps/api/app" "$BATS_TEST_TMPDIR/out"
+	[ "$status" -eq 2 ]
+	[[ "$output" == *"both set"* ]]
+}
+
 # 패키지 매니저 판별 — lock 파일로, 앱 폴더에서 위로 (실제 빌드는 tests/build/package-managers.sh, examples.yml)
 detect() {
 	"$root/scripts/build-app.sh" --detect "$1"

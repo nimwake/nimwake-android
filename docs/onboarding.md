@@ -74,7 +74,7 @@ Each app is a folder under `apps/`:
 apps/<name>/
   nimwake.toml   Core manifest — name, host, port, command, lifecycle
   exposure       public | lan (missing means lan)
-  build.env      optional — BUILD_CMD, STATIC_DIR, NIMWAKE_PM for this app
+  build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           your project's source (package.json + a lock file), or a symlink to it
   bundle/        build output — created by make deploy, ignored by git
 ```
@@ -85,9 +85,10 @@ Pick the kind that matches your app — `make new-app` copies its example and fi
 | -------- | ---- | --------- | ----- |
 | Static site — Vite, Vite + TanStack Router / React Router, Docusaurus | `apps/site` | `server.mjs` | `SPA = "1"` for client routers, `"0"` for sites with a page per URL (Docusaurus). Redirects and response headers go in `_redirects` and `_headers` at the site root (Cloudflare Pages format) |
 | Next.js | `apps/blog` | `server.js` | `output: "standalone"` and `images.unoptimized: true` in `next.config.mjs` |
+| Node server — an API, a webhook receiver | `apps/api` | `server.js` | `SERVER_DIR` in `build.env` names the build output; it becomes the bundle as it is |
 
 ```sh
-make new-app NAME=about KIND=static                          # or KIND=next
+make new-app NAME=about KIND=static                          # or KIND=next, KIND=server
 make new-app NAME=www KIND=static HOST=www.example.com EXPOSURE=public
 ```
 
@@ -102,6 +103,14 @@ Check `apps/about/nimwake.toml` — what each field means:
 | `working_dir` | **leave it out** — deploy fills it in |
 
 And `apps/about/exposure`: `public` to publish it through the tunnel, `lan` to keep it at home.
+
+**A Node server** needs `SERVER_DIR=dist` (its build output, a folder inside the app) in `build.env`, with `server.js` or `server.mjs` at the top — the same file `command` runs. What `apps/api` shows, and your own server should do:
+
+- listen on `PORT` and `HOSTNAME`, keep data in `NIMWAKE_DATA_DIR`, read secrets from `NIMWAKE_SECRETS_DIR`;
+- on `SIGTERM`, finish the requests in progress and exit within `shutdown_timeout_seconds` — it arrives on every deploy and every time the app goes idle;
+- **bundle into one file** (the example uses esbuild). If a package cannot be bundled, have your build put a production `node_modules` inside `SERVER_DIR`. Native modules do not work either way — for SQLite use the built-in `node:sqlite`, not `better-sqlite3`.
+
+Two things a server cannot do here: **WebSocket** (the gateway answers `501`), and **work after the response** — it can be cut off when the app goes to sleep, so finish it inside the request.
 
 Rules the deploy checks for you (`make deploy` refuses or warns before touching the phone):
 
@@ -277,6 +286,7 @@ make secrets APP=jobs    # names only, never values
 
 | You see | Do this |
 | ------- | ------- |
+| `build-app: no server.mjs or server.js in …` | the build did not put the server at the top of `SERVER_DIR` — check the output path in `build` |
 | `make deploy` stops: `native module` | a dependency ships a compiled `.node` file — drop it or use a pure-JS alternative |
 | `app-manifest: … does not include 127.0.0.1` | a `public` app with `allow` — remove `allow`, or add `"127.0.0.1/32"` |
 | `app-manifest: warning: … lan but has no [server] allow` | add `allow = ["192.168.0.0/16"]` so the tunnel can never reach it |
@@ -301,6 +311,7 @@ make secrets APP=jobs    # names only, never values
 | `_redirects` · `_headers` for static sites, `make new-app`, `npm audit` at build | v0.4.0 | v0.1.4 |
 | pnpm and yarn, workspaces, `build.env` | v0.5.0 | v0.1.4 |
 | `[schedule]`, `[server] aliases` | v0.5.0 | v0.1.6 |
+| Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
 
 ## Reference
 

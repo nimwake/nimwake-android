@@ -10,6 +10,7 @@ on:
     paths:
       - "examples/**"
       - "scripts/build-app.sh"
+      - "scripts/new-app.sh"
       - "runtime/**"
       - "tests/build/**"
       - "guest/node.lock"
@@ -19,6 +20,7 @@ on:
     paths:
       - "examples/**"
       - "scripts/build-app.sh"
+      - "scripts/new-app.sh"
       - "runtime/**"
       - "tests/build/**"
       - "guest/node.lock"
@@ -139,3 +141,22 @@ jobs:
           node-version: ${{ steps.node.outputs.version }}
 
       - run: tests/build/package-managers.sh
+
+  # 서버 앱 — make new-app KIND=server의 결과가 묶이고, 저장하고, SIGTERM에 하던 요청을 마친다 (#110)
+  server-app:
+    name: build a server app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node version from guest/node.lock
+        id: node
+        run: echo "version=$(sed -n 's/^version=//p' guest/node.lock)" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+
+      - run: tests/build/server.sh
