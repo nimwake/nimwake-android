@@ -3,7 +3,11 @@
 # 배포 계약: .docs/phases/phase-2/03-deploy-and-ingress-contract.md "1. 앱 배포 계약"
 #
 #   app-manifest.sh check APP_DIR              통과하면 "name host port exposure" 한 줄, 아니면 이유와 1
-#                                               exposure: APP_DIR/exposure — public | lan. 없으면 lan (Phase 2 04)
+#                                               exposure: APP_DIR/exposure — public | lan | tailnet. 없으면 lan (Phase 2 04)
+#   app-manifest.sh expose MANIFEST NAME EXPOSURE BASE_DOMAIN TAILNET_ALLOW
+#                                               폰의 설정(host.conf)을 앱의 manifest에 더해 출력 (#109). 공개 앱은 그대로다
+#                                               BASE_DOMAIN    aliases에 NAME.BASE_DOMAIN
+#                                               TAILNET_ALLOW  exposure가 tailnet이면 allow에 — 앱이 적은 대역과 합친다
 #   app-manifest.sh render MANIFEST WORKDIR [DATA_DIR [SECRETS_DIR]]
 #                                               [runtime]에 working_dir = WORKDIR을, 주면 [runtime.env]에
 #                                               NIMWAKE_DATA_DIR = DATA_DIR · NIMWAKE_SECRETS_DIR = SECRETS_DIR을 넣어 출력
@@ -62,8 +66,8 @@ cmd_check() {
 	if [ -f "$dir/exposure" ]; then
 		exposure="$(tr -d ' \t\r\n' <"$dir/exposure")"
 		case "$exposure" in
-		public | lan) ;;
-		*) fail "exposure '$exposure' — public | lan" ;;
+		public | lan | tailnet) ;;
+		*) fail "exposure '$exposure' — public | lan | tailnet" ;;
 		esac
 	fi
 	check_allow
@@ -130,6 +134,10 @@ check_allow() {
 		if [ "$exposure" = lan ]; then
 			echo "app-manifest: warning: $name is lan but has no [server] allow — only the Cloudflare hostname list keeps it off the internet. Add allow = [\"192.168.0.0/16\"] (your LAN) so a tunnel request gets 403 even if that list is wrong" >&2
 		fi
+		# allow가 없으면 누구나 닿는다 — tailnet 대역을 더하는 순간 LAN이 막히므로 배포가 대신 정하지 않는다
+		if [ "$exposure" = tailnet ]; then
+			fail "$name is tailnet but has no [server] allow — without it every peer gets in. Add allow = [\"192.168.0.0/16\"] (your LAN); the deploy adds the phone's tailnet range"
+		fi
 		return 0
 	fi
 	_has_allow=yes
@@ -147,10 +155,74 @@ check_allow() {
 	if [ "$exposure" = public ] && [ "$_tunnel" = no ]; then
 		fail "$name is public but allow ($_cidrs) does not include 127.0.0.1 — the tunnel connects from 127.0.0.1, so every internet request would get 403. Drop allow, or add \"127.0.0.1/32\""
 	fi
-	if [ "$exposure" = lan ] && [ "$_tunnel" = yes ]; then
-		echo "app-manifest: warning: $name is lan but allow includes 127.0.0.1 (or everything) — a tunnel request would get through. Keep allow to your LAN range" >&2
+	if [ "$exposure" != public ] && [ "$_tunnel" = yes ]; then
+		echo "app-manifest: warning: $name is $exposure but allow includes 127.0.0.1 (or everything) — a tunnel request would get through. Keep allow to your LAN range" >&2
 	fi
 	return 0
+}
+
+# 폰마다 다른 값(기본 도메인 · tailnet 대역)은 앱이 아니라 폰의 host.conf에 한 번만 있다 — 배포가 여기서 더한다.
+# 한 줄 배열만 다룬다(check가 확인했다). 이미 있는 값은 더하지 않는다. 자기 host와 같은 alias는 Core가 거부하므로 뺀다
+cmd_expose() {
+	toml="${1:?usage: app-manifest.sh expose MANIFEST NAME EXPOSURE BASE_DOMAIN TAILNET_ALLOW}"
+	name="${2:?usage: app-manifest.sh expose MANIFEST NAME EXPOSURE BASE_DOMAIN TAILNET_ALLOW}"
+	exposure="${3:?usage: app-manifest.sh expose MANIFEST NAME EXPOSURE BASE_DOMAIN TAILNET_ALLOW}"
+	base="${4:-}"
+	tailnet="${5:-}"
+	case "$base" in
+	*[!A-Za-z0-9.-]* | .* | *. | -*) fail "NIMWAKE_BASE_DOMAIN '$base' in the phone's host.conf — a domain like home.example.com" ;;
+	esac
+	case "$tailnet" in
+	*[!0-9A-Fa-f:./\ ]*) fail "NIMWAKE_TAILNET_ALLOW '$tailnet' in the phone's host.conf — CIDRs separated by spaces" ;;
+	esac
+	alias=""
+	ranges=""
+	if [ "$exposure" != public ] && [ -n "$base" ]; then
+		alias="$(printf '%s' "$name.$base" | tr '[:upper:]' '[:lower:]')"
+		[ "$alias" != "$(value host "$toml" | tr '[:upper:]' '[:lower:]')" ] || alias=""
+	fi
+	if [ "$exposure" = tailnet ]; then
+		[ -n "$tailnet" ] || fail "$name is tailnet but the phone has no tailnet range — set NIMWAKE_TAILNET_ALLOW in ~/.nimwake-host/host.conf on the phone (see the onboarding, Tailscale)"
+		for _c in $tailnet; do
+			case "$_c" in
+			127.* | ::1* | */0) fail "NIMWAKE_TAILNET_ALLOW '$_c' would let a tunnel request in — only your tailnet's addresses" ;;
+			esac
+		done
+		ranges="$tailnet"
+	fi
+	if [ -z "$alias" ] && [ -z "$ranges" ]; then
+		cat "$toml"
+		return 0
+	fi
+	awk -v alias="$alias" -v ranges="$ranges" '
+		# 배열 안쪽(inner)에 없는 값만 뒤에 붙인다
+		function merged(inner, more,    n, v, i) {
+			sub(/[ \t,]*$/, "", inner)
+			n = split(more, v, " ")
+			for (i = 1; i <= n; i++)
+				if (index(tolower(inner), "\"" tolower(v[i]) "\"") == 0)
+					inner = inner (inner == "" ? "" : ", ") "\"" v[i] "\""
+			return inner
+		}
+		function extend(line, more,    a, b) {
+			a = index(line, "[")
+			b = index(line, "]")
+			return substr(line, 1, a) merged(substr(line, a + 1, b - a - 1), more) substr(line, b)
+		}
+		{ lines[NR] = $0 }
+		/^[ \t]*\[/ { on = ($0 ~ /^[ \t]*\[server\][ \t]*$/) }
+		on && /^[ \t]*aliases[ \t]*=/ { has_alias = 1 }
+		END {
+			for (i = 1; i <= NR; i++) {
+				line = lines[i]
+				if (line ~ /^[ \t]*\[/) server = (line ~ /^[ \t]*\[server\][ \t]*$/)
+				if (server && alias != "" && line ~ /^[ \t]*aliases[ \t]*=/) line = extend(line, alias)
+				if (server && ranges != "" && line ~ /^[ \t]*allow[ \t]*=/) line = extend(line, ranges)
+				print line
+				if (alias != "" && !has_alias && line ~ /^[ \t]*\[server\][ \t]*$/) print "aliases = [\"" alias "\"]"
+			}
+		}
+	' "$toml"
 }
 
 # working_dir은 release마다 바뀐다(배포 · rollback). 앱이 남겨야 하는 것(SQLite · 업로드)은 release 밖의
@@ -189,9 +261,10 @@ cmd_render() {
 
 case "${1:-}" in
 check) shift; cmd_check "$@" ;;
+expose) shift; cmd_expose "$@" ;;
 render) shift; cmd_render "$@" ;;
 *)
-	echo "usage: app-manifest.sh check APP_DIR | render MANIFEST WORKDIR [DATA_DIR [SECRETS_DIR]]" >&2
+	echo "usage: app-manifest.sh check APP_DIR | expose MANIFEST NAME EXPOSURE BASE_DOMAIN TAILNET_ALLOW | render MANIFEST WORKDIR [DATA_DIR [SECRETS_DIR]]" >&2
 	exit 2
 	;;
 esac

@@ -19,7 +19,7 @@
 ```text
 apps/<name>/
   nimwake.toml   Core manifest
-  exposure       public | lan  (missing means lan)
+  exposure       public | lan | tailnet  (missing means lan)
   build.env      optional — BUILD_CMD, STATIC_DIR, SERVER_DIR, NIMWAKE_PM for this app
   app/           source, built on your machine (package.json + a lock file), or a symlink to it
   bundle/        what runs on the phone — produced by the build, never built on the phone
@@ -32,7 +32,7 @@ apps/<name>/
 | `name` | 소문자, 숫자, `-` — 폰의 경로 이름이 된다 |
 | `[server] host`, `aliases` | 공개 hostname과 같은 앱의 다른 이름(Core v0.1.6). `aliases`는 한 줄로 |
 | `[server] port` | 1024–65535, 8080 제외, 폰에서 겹치지 않게 |
-| `[server] allow` | 한 줄로. `public` 앱은 `127.0.0.1`을 넣거나 `allow`를 빼야 한다. `allow`가 없는 `lan` 앱은 경고 |
+| `[server] allow` | 한 줄로. `public` 앱은 `127.0.0.1`을 넣거나 `allow`를 빼야 한다. `allow`가 없는 `lan` 앱은 경고, `tailnet` 앱은 거부 |
 | `[schedule]` | `wake`는 필수이고 UTC. `path`가 있으면 `allow`에 `127.0.0.1`이 있거나 `allow`가 없어야 한다. `path`가 없으면 경고 |
 | `[runtime] command` | `/opt/node/bin/node` 또는 `/opt/nimwake/bin/` 아래 binary |
 | `working_dir`, `NIMWAKE_DATA_DIR`, `NIMWAKE_SECRETS_DIR` | 적지 않는다 — 배포가 채운다 |
@@ -54,7 +54,7 @@ apps/<name>/
 | `deploy-app` | 묶음이 새 release가 된다. Core는 다른 앱을 건드리지 않고 다시 읽는다. 새 release를 한 번 깨워 보고 **뜨지 않으면 되돌린다**(`NO_VERIFY=1`이면 건너뛴다). release는 최근 셋을 남긴다 |
 | `rollback-app` | 직전 release로 |
 | `remove-app` | 앱이 멈추고 라우팅에서 빠진다. release와 데이터는 폰에 남는다 |
-| `exposure` | `public` 앱만 ingress에 넘긴다 |
+| `exposure` | `public` 앱만 ingress에 넘긴다. `tailnet`은 `lan`에 폰의 `NIMWAKE_TAILNET_ALLOW`를 더한 것 — 앱의 `allow`에 합친다 |
 
 ## 명령
 
@@ -109,6 +109,8 @@ make upgrade REV=<tag>
 | 키 | 의미 |
 | -- | ---- |
 | `NIMWAKE_LISTEN` | gateway 주소. 비우면 Core 기본값 `127.0.0.1:8080`, `0.0.0.0:8080`이면 LAN에 연다 |
+| `NIMWAKE_BASE_DOMAIN` | `public`이 아닌 앱을 배포할 때 `aliases`에 `<name>.<기본 도메인>`을 더한다. 비우면 꺼짐. 앱을 배포할 때 반영된다 |
+| `NIMWAKE_TAILNET_ALLOW` | `tailnet` 앱이 더 받을 주소. CIDR을 공백으로 구분한다. 기본값이 없다 — 비어 있으면 `tailnet` 배포를 거부한다. 앱을 배포할 때 반영된다 |
 | `NIMWAKE_CONTROL_SOCKET` | `1`(기본)이면 Core를 control socket과 함께 띄운다 |
 | `NIMWAKE_ISOLATED` | `1`(기본)이면 Core와 앱을 격리된 proot에서 띄운다 |
 | `NIMWAKE_MIN_FREE_MEMORY_MB` | Core의 메모리 입장 제어와 유휴 eviction 임계값. 비우면 꺼짐 |

@@ -5,7 +5,7 @@
 #     KIND      static (Vite · TanStack Router · Docusaurus — apps/site에서) | next (Next.js — apps/blog에서)
 #               | server (Node 서버 · API — apps/api에서)
 #     HOST      공개 hostname (기본 NAME.example.com — Cloudflare에 등록할 이름으로 바꾼다)
-#     EXPOSURE  lan(기본 — allow를 LAN 대역으로 넣는다) | public
+#     EXPOSURE  lan(기본 — allow를 LAN 대역으로 넣는다) | tailnet(lan + 폰에 설정한 tailnet 대역) | public
 #
 # port는 APPS_DIR의 다른 앱과 겹치지 않게 3200부터 고른다. 다른 레포가 같은 폰에 올린 앱과의 충돌은
 # Core가 배포 때 거부하고 이전 상태로 되돌린다 — 그때 nimwake.toml의 port와 PORT를 바꾼다
@@ -33,8 +33,8 @@ server) example=api ;;
 *) fail "KIND=$kind — static | next | server" ;;
 esac
 case "$exposure" in
-lan | public) ;;
-*) fail "EXPOSURE=$exposure — lan | public" ;;
+lan | tailnet | public) ;;
+*) fail "EXPOSURE=$exposure — lan | tailnet | public" ;;
 esac
 case "$host" in
 *[!A-Za-z0-9.-]* | '') fail "host '$host' — a hostname" ;;
@@ -58,7 +58,7 @@ mkdir -p "$dest"
 
 old_port="$(sed -n 's/^port = \([0-9][0-9]*\).*/\1/p' "$dest/nimwake.toml" | head -n 1)"
 allow=""
-if [ "$exposure" = lan ]; then
+if [ "$exposure" != public ]; then
 	# 터널(peer 127.0.0.1)로는 닿지 않게 — LAN 대역만 (Core §82)
 	allow='allow = ["192.168.0.0/16"]'
 fi

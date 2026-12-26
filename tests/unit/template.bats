@@ -102,6 +102,12 @@ setup() {
 	mkdir -p "$repo/apps/notes/bundle"
 	run "$root/scripts/app-manifest.sh" check "$repo/apps/notes"
 	[ "$output" = "notes notes.example.com 3200 lan" ]
+
+	run "$root/scripts/new-app.sh" "$repo/apps" mine server mine.home.arpa tailnet
+	[ "$status" -eq 0 ]
+	mkdir -p "$repo/apps/mine/bundle"
+	run "$root/scripts/app-manifest.sh" check "$repo/apps/mine"
+	[ "$output" = "mine mine.home.arpa 3201 tailnet" ]
 }
 
 @test "SERVER_DIR must be a folder inside the app, and not next to STATIC_DIR — refused before the build" {

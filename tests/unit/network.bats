@@ -150,3 +150,18 @@ EOF
 	grep -q "network: on-recover hook timed out after 1s" "$log"
 	[ "$(state)" = ONLINE ]
 }
+
+# Tailscale을 켜면 tun1이 wlan0보다 먼저 나온다 (기기에서 본 모양, #109)
+@test "a VPN interface is not the network — it stays up when the Wi-Fi is gone" {
+	IFCONFIG_OUT="$BATS_TEST_TMPDIR/ifconfig"
+	cat >"$IFCONFIG_OUT" <<'EOF'
+tun1: flags=81<UP,POINTOPOINT,RUNNING>  mtu 1280
+        inet 100.101.102.103  netmask 255.255.255.255  destination 100.101.102.103
+wlan0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        inet 192.168.0.25  netmask 255.255.255.0  broadcast 192.168.0.255
+EOF
+	[ "$(net_interface)" = "wlan0 192.168.0.25" ]
+	sed -n 1,2p "$IFCONFIG_OUT" >"$IFCONFIG_OUT.tun"
+	IFCONFIG_OUT="$IFCONFIG_OUT.tun"
+	[ -z "$(net_interface)" ]
+}
