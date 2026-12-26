@@ -214,10 +214,16 @@ Core와 이 레포 모두 private이다.
 | workflow         | runner | trigger | 내용 |
 | ---------------- | ------ | ------- | ---- |
 | `ci.yml`         | ubuntu | 모든 PR, push `main` | 실행 비트 · `make lint`(ShellCheck + check-portability) · `make test`(bats). original-awk(macOS awk와 같은 계열)로 soak 요약 비교 |
-| `ci-macos.yml`   | macOS  | 개발 머신 쪽 코드가 바뀐 PR · push, 매주 월요일, 수동 | `make lint` · `make test`. 문서 · `guest/` · `host/boot/` · `core.lock`만 바뀌면 건너뛴다 |
+| `ci-macos.yml`   | macOS  | 개발 머신 쪽 코드가 바뀐 PR, 매주 월요일, 수동 (`main` push에는 돌지 않는다, #108) | `make lint` · `make test`. 문서 · `guest/` · `host/boot/` · `core.lock`만 바뀌면 건너뛴다 |
 
 macOS runner는 배정이 15분 넘게 밀릴 때가 있다 (#8). 그래서 macOS는 항상 돌리지 않고, 머지를 막는 필수 체크로도 두지 않는다 — 실패는 실패로 보인다.
 BSD/GNU 차이의 대부분은 ubuntu의 check-portability와 original-awk 비교가 먼저 잡는다. 설치 단계는 `.github/actions/tools`를 같이 쓴다.
+
+**macOS 실행이 단계 0개로 취소됐다면 코드가 아니라 runner 문제다** — `The job was not acquired by Runner of type hosted`, 약 15분 뒤 끝난다 (2026-12-23에 8번, #108). 확인: `gh run view <run>`에 실행된 단계가 없다.
+
+- 기다릴 수 있으면 `gh run rerun <run>`으로 다시 돌린다.
+- 급하면 맥에서 `make lint test`로 대신하고, 결과(macOS 버전 · 통과 수)를 PR에 남긴다. Linux 통과로 대신하지 않는다 — #96의 링크인 `HOME`, `apps.sh` · `doctor.sh`의 bash 3.2 문법 오류는 macOS에서만 드러났다.
+- self-hosted runner는 쓰지 않는다. 공개 레포라 외부 PR의 코드가 개인 맥에서 돌 수 있다.
 
 aarch64 binary의 smoke(qemu에서 종료 코드 78)는 Core `release.yml`이 한다. Android 동작은 어느 CI도 증명하지 않는다.
 
