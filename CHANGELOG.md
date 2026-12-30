@@ -10,7 +10,8 @@
 
 ### Core
 
-- **Core `v0.1.8`** (`23e487d`) — `nimwake status --json`에 마지막 재적재 결과(`last_reload`, nimwake#130)와 앱마다 예약의 다음 시각 · 마지막 결과(`schedule`, nimwake#131). 형식 번호는 1 그대로다
+- **Core `v0.1.9`** (`46d0c5b`) — 결코 동작할 수 없는 설정(`host`의 `*` · `/` · 공백, `port = 0`, 요청이 될 수 없는 `[schedule] path`, 오지 않는 날의 `wake`)이 있으면 거부한다(nimwake#135). 전에는 받아 주고 조용히 실패했다. **이미 배포된 앱에 이런 설정이 있으면 재시작한 뒤 Core가 뜨지 않으므로** 올리기 전에 고친다. Core가 1.0.0에서 약속할 목록은 Core의 [CONTRACT.md](https://github.com/nimwake/nimwake/blob/v0.1.9/CONTRACT.md)에 있다
+- Core `v0.1.8` (`23e487d`) — `nimwake status --json`에 마지막 재적재 결과(`last_reload`, nimwake#130)와 앱마다 예약의 다음 시각 · 마지막 결과(`schedule`, nimwake#131). 형식 번호는 1 그대로다
 
 ### Added
 

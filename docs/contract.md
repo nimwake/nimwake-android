@@ -11,7 +11,7 @@ This page lists everything a consumer repo or an operator may rely on. **From v1
 | | |
 | - | - |
 | A consumer repo pins | `nimwake-android.lock` → `rev=<release tag or commit SHA>`, never `main` |
-| This repo pins Core | `core.lock` → a Core release tag and its commit; `make fetch-core` checks the commit |
+| This repo pins Core | `core.lock` → a Core release tag and its commit; `make fetch-core` checks the commit. The keys of `nimwake.toml` and the status JSON are Core's: see [its contract](https://github.com/nimwake/nimwake/blob/main/CONTRACT.md) |
 | Node for apps | `guest/node.lock` — version and sha256; installed on the phone as `/opt/node/bin/node` |
 
 ## App directory
