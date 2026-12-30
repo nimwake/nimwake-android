@@ -37,10 +37,13 @@ ssh "$device" "proot-distro login ubuntu --bind \$HOME/$stage:/mnt/nimwake-stage
 # Host Layer: nimwake-host (supervisor)와 lib. 설정 host.conf는 이미 있으면 덮지 않는다.
 # 떠 있는 supervisor는 건드리지 않는다. 새 코드는 다음 nimwake-host start부터 쓰인다.
 # `{ … } </dev/null`: 안의 명령이 표준 입력(=이 스크립트)을 삼키지 못하게 한다 (doctor 작업 중 실제로 겪었다)
-ssh "$device" sh -s "$stage" <<'EOF'
+# 어느 버전을 놓았는가 — status --json의 host_version (#120). git이 아니면 비운다
+version="$(git -C "$root" describe --tags --always 2>/dev/null || true)"
+ssh "$device" sh -s "$stage" "$version" <<'EOF'
 {
 set -eu
 stage="$HOME/$1"
+version="${2:-}"
 host="$HOME/.nimwake-host"
 mkdir -p "$host/bin" "$host/lib"
 install -m 700 "$stage"/host/bin/* "$host/bin/"
@@ -58,6 +61,7 @@ for provider in "$stage"/host/ingress/*/; do
 	install -m 700 "$provider"* "$host/ingress/$name/"
 	termux-fix-shebang "$host/ingress/$name"/*
 done
+printf '%s\n' "$version" >"$host/VERSION"
 if [ ! -f "$host/host.conf" ]; then
 	install -m 600 "$stage/host/host.conf.example" "$host/host.conf"
 fi

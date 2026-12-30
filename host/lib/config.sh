@@ -30,7 +30,7 @@ _nimwake_isolated=""
 # Core control socket (§85, Core v0.1.2+). 상태를 로그 파싱 없이 묻는다 — `nimwake status --json` (§86, #71).
 # 격리된 proot에는 Termux 경로가 보이지 않고, proot 안 경로를 Termux에서 보면 Unix socket 한계(108바이트)를 넘는다
 # (rootfs/run/… = 116). 그래서 짧은 Termux 디렉터리 하나만 proot 안 /run/nimwake로 bind한다 — 앱에 보이는 것은
-# 그 socket(0600, 같은 uid)뿐이다. Core는 디렉터리를 만들지 않는다(없으면 78) — supervisor가 기동 전에 만든다
+# 그 socket(0600, 같은 uid)과 상태 사본(host.json · history.jsonl, status.sh)뿐이다. Core는 디렉터리를 만들지 않는다(없으면 78) — supervisor가 기동 전에 만든다
 : "${NIMWAKE_CONTROL_SOCKET:=1}"
 : "${NIMWAKE_CONTROL_DIR:=$NIMWAKE_HOST_HOME/run/core}"
 : "${NIMWAKE_CORE_CLI:=${PREFIX:-/data/data/com.termux/files/usr}/var/lib/proot-distro/containers/ubuntu/rootfs/opt/nimwake/bin/nimwake}"
@@ -65,6 +65,10 @@ _nimwake_port="${NIMWAKE_LISTEN##*:}"
 
 # 정리 작업(저장공간 검사 · 로그 순환)을 RUNNING 동안 몇 초마다 할지
 : "${NIMWAKE_HOUSEKEEPING_INTERVAL:=600}"
+
+# 앱이 읽는 최근 기록(host/lib/status.sh)을 며칠 남길지. 0이면 남기지 않는다
+: "${NIMWAKE_HISTORY_DAYS:=7}"
+: "${NIMWAKE_MEMINFO:=/proc/meminfo}"
 
 # 남은 저장공간 감시 (PRD §18, §44-6). 기준은 10-nimwake의 부팅 검사와 같다
 : "${NIMWAKE_MIN_FREE_MB:=1024}"

@@ -103,7 +103,37 @@ make verify
 make upgrade REV=<tag>
 ```
 
-폰에서: `nimwake-host start | stop | status | logs [N]`, 그리고 `nimwake` — control socket이 설정된 Core CLI(`nimwake status`, `nimwake status --json`. JSON은 Core의 계약이고 자기 `contract` 번호를 담는다).
+폰에서: `nimwake-host start | stop | status [--json] | logs [N]`, 그리고 `nimwake` — control socket이 설정된 Core CLI(`nimwake status`, `nimwake status --json`. JSON은 Core의 계약이고 자기 `contract` 번호를 담는다).
+
+## 호스트 상태
+
+폰 자체의 상태 — 대시보드 앱을 위한 것이다. 폰에서는 `nimwake-host status --json`이 출력하고, 모든 앱은 파일로 읽는다. control socket과 함께 온다(`NIMWAKE_CONTROL_SOCKET=1`):
+
+| | |
+| - | - |
+| `/run/nimwake/host.json` | 아래 객체. 약 30초마다, 그리고 서버의 상태가 바뀔 때 다시 쓴다. 쓰다 만 파일은 읽히지 않는다. **`updated_at`을 확인한다** — supervisor가 멈추면 파일은 마지막 값으로 남는다 |
+| `/run/nimwake/history.jsonl` | 정리 작업(`NIMWAKE_HOUSEKEEPING_INTERVAL`, 10분)마다 한 줄, 오래된 것부터, `NIMWAKE_HISTORY_DAYS`일 동안 |
+
+```json
+{
+  "contract": 1,
+  "updated_at": "2026-01-01T00:00:00Z",
+  "host_version": "0.7.0",
+  "booted_at": "2025-12-28T00:00:00Z",
+  "supervisor": { "running": true, "state": "RUNNING", "since": "2025-12-28T00:03:00Z" },
+  "last_unclean": { "at": "2025-12-28T00:03:00Z", "cause": "reboot" },
+  "battery": { "level": "ok", "percent": 100, "plugged": "PLUGGED_AC", "status": "FULL", "temperature_c": 26.4, "checked_at": "2025-12-31T23:55:00Z" },
+  "memory": { "available_mb": 2800, "total_mb": 5300 },
+  "storage": { "level": "ok", "free_mb": 96000 },
+  "network": { "state": "ONLINE", "since": "2025-12-28T00:03:00Z" }
+}
+```
+
+```json
+{"at":"2026-01-01T00:00:00Z","battery_percent":100,"temperature_c":26.4,"plugged":"PLUGGED_AC","memory_available_mb":2800,"storage_free_mb":96000}
+```
+
+읽지 못한 값은 `null`이다. 필드를 더해도 `contract`는 바뀌지 않으니 모르는 필드는 무시한다. `supervisor.state`는 `STARTING`, `RUNNING`, `BACKOFF`, `UNHEALTHY`, `STOPPED`. `network.state`는 `ONLINE`, `DEGRADED`, `OFFLINE`, `RECOVERING`. `battery.level`은 `ok`, `low`, `unplugged`, `draining`, `unknown`. `storage.level`은 `ok`, `low`. `last_unclean.cause`는 `reboot`, `killed`, `unknown`. 앱들의 상태는 Core의 `nimwake status --json`에 있다. 폰의 모든 앱이 이 파일을 읽을 수 있으므로 주소, 네트워크 이름, URL, 로그 문장은 넣지 않는다.
 
 ## `host.conf`
 
@@ -120,6 +150,7 @@ make upgrade REV=<tag>
 | `NIMWAKE_HEALTH_INTERVAL` · `NIMWAKE_HEALTH_FAILURES` | supervisor가 Core를 확인하는 간격과, 몇 번 실패하면 재시작하는지 |
 | `NIMWAKE_MAX_RESTARTS` · `NIMWAKE_RESTART_WINDOW` | crash loop 한도 — 이 시간 안에 이만큼 재시작하면 `UNHEALTHY` |
 | `NIMWAKE_HOUSEKEEPING_INTERVAL` | 저장공간 · 배터리 · 로그 순환 점검 간격(초) |
+| `NIMWAKE_HISTORY_DAYS` | `history.jsonl`을 며칠 남길지(기본 7). `0`이면 끈다 |
 | `NIMWAKE_MIN_FREE_MB` · `NIMWAKE_STORAGE_CLEANUP` | 저장공간 부족 알림 기준, 그리고 순환된 로그를 먼저 지울지 |
 | `NIMWAKE_NOTIFY` | 폰 알림 명령. 메시지는 `$1`, 종류(`storage`, `battery`, `unhealthy`, `lost`, `ingress`, `network`)는 `$2` |
 | `NIMWAKE_ALERT_URL` · `NIMWAKE_ALERT_FORMAT` | 같은 알림을 폰 밖으로 POST할 곳과 형식: `text`(ntfy 등), `discord`, `slack`. URL은 비밀이다 |
