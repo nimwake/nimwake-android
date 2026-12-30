@@ -54,7 +54,7 @@ cp .env.example .env  # NIMWAKE_DEVICE, CLOUDFLARE_TOKEN_FILE — never commit .
 
 ```text
 repo=nimwake/nimwake-android
-rev=v0.6.0
+rev=v0.7.0
 ```
 
 - `rev`에는 **릴리스 태그나 commit SHA**를 적는다. 계속 움직이는 `main`은 쓰지 않는다.
@@ -363,7 +363,8 @@ make secrets APP=jobs    # names only, never values
 | `[server] aliases` | v0.5.0 | v0.1.6 |
 | `[schedule]` | v0.6.0(v0.5.0에는 알려진 버그) | v0.1.7 |
 | Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
-| `make backup`에 배포된 앱, `make restore-all`, `make migrate` | v0.6.0 다음 | v0.1.7 |
+| `make backup`에 배포된 앱, `make restore-all`, `make migrate` | v0.7.0 | v0.1.7 |
+| 호스트 상태(`/run/nimwake/host.json`, `history.jsonl`, `nimwake-host status --json`) | v0.7.0 | v0.1.7 |
 | `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## 참고

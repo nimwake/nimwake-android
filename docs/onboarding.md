@@ -54,7 +54,7 @@ cp .env.example .env  # NIMWAKE_DEVICE, CLOUDFLARE_TOKEN_FILE — never commit .
 
 ```text
 repo=nimwake/nimwake-android
-rev=v0.6.0
+rev=v0.7.0
 ```
 
 - `rev` is a **release tag or a commit SHA** — never `main`, which moves under you.
@@ -363,7 +363,8 @@ make secrets APP=jobs    # names only, never values
 | `[server] aliases` | v0.5.0 | v0.1.6 |
 | `[schedule]` | v0.6.0 (v0.5.0 with known bugs) | v0.1.7 |
 | Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
-| Deployed apps in `make backup`, `make restore-all`, `make migrate` | after v0.6.0 | v0.1.7 |
+| Deployed apps in `make backup`, `make restore-all`, `make migrate` | v0.7.0 | v0.1.7 |
+| Host status (`/run/nimwake/host.json`, `history.jsonl`, `nimwake-host status --json`) | v0.7.0 | v0.1.7 |
 | `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## Reference

@@ -31,7 +31,7 @@ make ingress && make token && make restart   # Cloudflare Tunnel로 공개 (선�
 
 ## 상태
 
-**최신 `v0.6.0`** (2026-12-26) — Node 서버 앱(`make new-app KIND=server`) · 내 기기에서만 여는 앱(`exposure`의 `tailnet`, 폰의 기본 도메인) · Core `v0.1.7`로 예정된 깨움(`[schedule]`)의 버그 셋 수정. 그 전 `v0.5.0` (2026-12-23) — macOS에서 `make deploy-app` · `make doctor`가 멈추던 것 수정 · 예정된 깨움(`[schedule]`) · `aliases` · pnpm · yarn · workspace 빌드. 그 전 `v0.4.0` (2026-10-25) — 예시 Next.js의 critical 취약점 수정(16.4.1) · 정적 사이트 `_redirects` · `_headers` · `make new-app` · 빌드 때 `npm audit`. 그 전 `v0.3.0` — 폰 밖으로 알리기 · 생존 신호(폰이 꺼져도 알게) · `make secret`. 그 전 `v0.2.0` — 배포 확인과 자동 롤백 · `make logs` · `make verify` · `make upgrade` · [계약](docs/contract.ko.md). 다음은 `v1.0.0` — [남은 것](.docs/phases/v1.0/README.md)은 사람이 필요한 실사용 근거뿐. 그 전 `v0.1.1`(2026-10-23) — 정적 사이트 · 앱 데이터 디렉터리 · 배터리 감시 · Core control socket. 첫 릴리스 `v0.1.0`(2026-10-15) — Core `v0.1.0`과 함께. Core의 v0.1.0은 이 레포의 **Android 8항목** 검증을 근거로 태깅됐다. 이제 실사용하며 고친다.
+**최신 `v0.7.0`** (2026-12-30) — 서버를 새 폰으로 옮기기(`make restore-all` · `make migrate`, 두 번째 폰에서는 확인 전) · 앱이 읽는 호스트 상태(`/run/nimwake/host.json`) · `make backup`이 이전 백업을 잃을 수 있던 버그 수정. 그 전 `v0.6.0` (2026-12-26) — Node 서버 앱(`make new-app KIND=server`) · 내 기기에서만 여는 앱(`exposure`의 `tailnet`, 폰의 기본 도메인) · Core `v0.1.7`로 예정된 깨움(`[schedule]`)의 버그 셋 수정. 그 전 `v0.5.0` (2026-12-23) — macOS에서 `make deploy-app` · `make doctor`가 멈추던 것 수정 · 예정된 깨움(`[schedule]`) · `aliases` · pnpm · yarn · workspace 빌드. 그 전 `v0.4.0` (2026-10-25) — 예시 Next.js의 critical 취약점 수정(16.4.1) · 정적 사이트 `_redirects` · `_headers` · `make new-app` · 빌드 때 `npm audit`. 그 전 `v0.3.0` — 폰 밖으로 알리기 · 생존 신호(폰이 꺼져도 알게) · `make secret`. 그 전 `v0.2.0` — 배포 확인과 자동 롤백 · `make logs` · `make verify` · `make upgrade` · [계약](docs/contract.ko.md). 다음은 `v1.0.0` — [남은 것](.docs/phases/v1.0/README.md)은 사람이 필요한 실사용 근거뿐. 그 전 `v0.1.1`(2026-10-23) — 정적 사이트 · 앱 데이터 디렉터리 · 배터리 감시 · Core control socket. 첫 릴리스 `v0.1.0`(2026-10-15) — Core `v0.1.0`과 함께. Core의 v0.1.0은 이 레포의 **Android 8항목** 검증을 근거로 태깅됐다. 이제 실사용하며 고친다.
 
 ```text
 Install ✓   Boot recovery ✓   Cold start ✓   Scale-to-zero ✓
@@ -44,7 +44,8 @@ Daemon recovery ✓   Network recovery ✓   24h soak ✓   72h soak ✓
 
 | nimwake-android | Core | 검증 |
 | --------------- | ---- | ---- |
-| **`v0.6.0`** · `main` | **`v0.1.7`** (`a2b1ed8`, release asset) | `make verify` 7단계 ✓ (2026-12-26) — lifecycle · recovery · LAN · 실제 앱. §89 `[schedule]`은 충전 중에 매분 253/253 ✓, 버그 셋의 수정은 개발 머신(x86_64)의 재현 시험 ✓. 서버 앱 · `tailnet` 앱 배포는 `v0.1.6`에서 ✓ (#112 · #113) |
+| **`v0.7.0`** · `main` | **`v0.1.7`** (`a2b1ed8`, release asset) | `make verify` 7단계 ✓ (2026-12-30) — lifecycle · recovery · LAN · 실제 앱. 매분 일정은 충전 중 거의 나흘 동안 5,634/5,634 ✓ ([19](.docs/validation/19-doze-timers.md), #95). `restore-all` · `migrate`는 두 번째 폰에서 확인 전 (#118) |
+| **`v0.6.0`** | **`v0.1.7`** (`a2b1ed8`, release asset) | `make verify` 7단계 ✓ (2026-12-26) — lifecycle · recovery · LAN · 실제 앱. §89 `[schedule]`은 충전 중에 매분 253/253 ✓, 버그 셋의 수정은 개발 머신(x86_64)의 재현 시험 ✓. 서버 앱 · `tailnet` 앱 배포는 `v0.1.6`에서 ✓ (#112 · #113) |
 | **`v0.5.0`** | **`v0.1.6`** (`f2efa5e`, release asset) | `make verify` 7단계 ✓ (2026-12-23, #104) — lifecycle · recovery · LAN · 실제 앱. §87 `aliases` · §89 `[schedule]`은 기기 검증 전 (#95) |
 | `v0.4.0` · `v0.3.0` · `v0.2.0` · `v0.1.1` | `v0.1.4` (`bf79367`, release asset) | control socket(§85 · §86) — lifecycle · recovery · 실제 앱 ✓ ([18](.docs/validation/18-core-v0.1.4-control-socket.md), #71) |
 | **`v0.1.0`** | `v0.1.0` (`b6fec40`, release asset) | rc7과 런타임이 같다 — 기기에서 lifecycle · 블로그 확인 · soak 55h(배터리 방전으로 멈춤, 결함 0) |
