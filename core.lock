@@ -1,4 +1,4 @@
 repo=nimwake/nimwake
-tag=v0.1.8
-rev=23e487d793e671433002eea056605d0f87369501
-note=Core v0.1.8 — status --json에 last_reload와 앱마다 schedule (nimwake#130 · #131)
+tag=v0.1.9
+rev=46d0c5b59b78fbb48949eab346185b1704627424
+note=Core v0.1.9 — 동작할 수 없는 설정을 거부한다 (nimwake#135), 1.0.0 약속 목록 (nimwake#136)

@@ -11,7 +11,7 @@
 | | |
 | - | - |
 | 소비처 레포가 고정하는 것 | `nimwake-android.lock` → `rev=<릴리스 태그나 commit SHA>`, `main`은 쓰지 않는다 |
-| 이 레포가 Core를 고정하는 것 | `core.lock` → Core 릴리스 태그와 그 commit. `make fetch-core`가 commit을 확인한다 |
+| 이 레포가 Core를 고정하는 것 | `core.lock` → Core 릴리스 태그와 그 commit. `make fetch-core`가 commit을 확인한다. `nimwake.toml`의 키와 상태 JSON은 Core의 것이다 — [Core의 계약](https://github.com/nimwake/nimwake/blob/main/CONTRACT.md) |
 | 앱의 Node | `guest/node.lock` — 버전과 sha256. 폰에 `/opt/node/bin/node`로 설치된다 |
 
 ## 앱 디렉터리
