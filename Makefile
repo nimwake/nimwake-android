@@ -4,7 +4,7 @@ HOURS ?= 24
 INTERVAL ?= 300
 ROUNDS ?= 3
 
-.PHONY: lint test doctor-dev release-check install backup restore-data fetch-core app-blog deploy device-status deploy-app rollback-app remove-app apps logs verify secret secrets secret-rm ingress-enable ingress-token ingress-disable restart run stop doctor test-device test-boot test-recovery test-lan test-wifi test-app test-schedule test-experiments bench soak-start soak-stop soak-report
+.PHONY: lint test doctor-dev release-check install backup restore-data restore-all fetch-core app-blog deploy device-status deploy-app rollback-app remove-app apps logs verify secret secrets secret-rm ingress-enable ingress-token ingress-disable restart run stop doctor test-device test-boot test-recovery test-lan test-wifi test-app test-schedule test-experiments bench soak-start soak-stop soak-report
 
 # shellcheck는 bash 문법을, check-portability는 BSD/GNU 옵션 차이(sed -i, date -d …)를,
 # check-docs는 docs/의 영문 · 국문 문서가 같은 뼈대 · 같은 명령인지를 본다
@@ -46,13 +46,17 @@ deploy:
 device-status:
 	scripts/device-status.sh
 
-# 기기에만 있는 host.conf · soak 기록 → ~/.nimwake-backup/<device> (install이 초기화 기기에 되살린다)
+# 기기에만 있는 host.conf · soak 기록 · 앱 데이터 · 배포된 앱 → ~/.nimwake-backup/<device>. 비밀은 이름만
 backup:
 	scripts/backup.sh
 
 # 앱 데이터(/home/nimwake/data)를 백업에서 — 폰의 그 디렉터리가 비어 있을 때만 (FORCE=1)
 restore-data:
 	scripts/backup.sh restore-data
+
+# 옛 폰이 없을 때 — 새 폰을 설치하고 백업의 host.conf · 앱 · 앱 데이터로 세운다. 쓰고 있는 폰이면 거부 (FORCE=1) (#118)
+restore-all:
+	scripts/backup.sh restore-all
 
 # 소비처(개인 레포)의 앱 — nimwake.toml(working_dir 없이) + bundle/. 다른 앱은 건드리지 않는다 (SIGHUP 재적재)
 # 계약: .docs/phases/phase-2/03-deploy-and-ingress-contract.md

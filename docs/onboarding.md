@@ -34,7 +34,7 @@ Once, from a checkout of nimwake-android:
 ```sh
 make install          # packages, proot Ubuntu, key-only sshd, Core, supervisor, doctor
 make doctor           # [OK]/[WARN]/[FAIL] for the phone
-make backup           # keep host.conf and soak records on this machine
+make backup           # keep host.conf, apps and app data on this machine
 ```
 
 The README's device section lists the few manual steps before ssh works (install the apps, start `sshd`, register your key).
@@ -130,7 +130,7 @@ Rules the deploy checks for you (`make deploy` refuses or warns before touching 
 BUILD_CMD="pnpm --filter about... build"
 ```
 
-**Data your app keeps** (SQLite, uploads, caches) goes in the directory named by the `NIMWAKE_DATA_DIR` environment variable — `/home/nimwake/data/<name>` on the phone. The deploy creates it and fills the variable in; don't set it yourself. The working directory is a new release folder on every deploy, so anything written there is gone after the next one. The data directory survives redeploys, rollbacks and `remove-app`, and `make backup` copies it to your machine (`make restore-data` puts it back on a wiped phone).
+**Data your app keeps** (SQLite, uploads, caches) goes in the directory named by the `NIMWAKE_DATA_DIR` environment variable — `/home/nimwake/data/<name>` on the phone. The deploy creates it and fills the variable in; don't set it yourself. The working directory is a new release folder on every deploy, so anything written there is gone after the next one. The data directory survives redeploys, rollbacks and `remove-app`, and `make backup` copies it to your machine (`make restore-data` puts it back on a wiped phone, `make restore-all` brings back the whole server).
 
 ## 4. Deploy and check it on your LAN
 
@@ -234,6 +234,16 @@ make upgrade REV=v0.1.2   # lock → this machine → phone (Core, Host Layer) �
 make verify               # then check the phone
 git commit -am "nimwake-android v0.1.2"
 ```
+
+### If the phone breaks
+
+```sh
+# in nimwake-android, with ~/.ssh/config pointing at the new phone
+make backup               # now and then, while the phone is fine
+make restore-all          # on a new or wiped phone: install, host.conf, apps, app data
+```
+
+`make backup` copies the deployed apps (this release and the previous one), their data and `host.conf`, and overwrites the last backup. It never copies secret values, only their names. `make restore-all` sets up the new phone, wakes every app once, and then lists what only you can do: the secrets and the tunnel token to put back, DNS names, battery settings, Tailscale. An app that needs a secret may show `[FAIL]` until you put it back. It refuses a phone that already has apps or data. Make sure the old phone stays off: two phones with the same tunnel token split requests and data.
 
 ## 7. Scheduled jobs and webhooks
 
@@ -343,6 +353,7 @@ make secrets APP=jobs    # names only, never values
 | `[server] aliases` | v0.5.0 | v0.1.6 |
 | `[schedule]` | v0.6.0 (v0.5.0 with known bugs) | v0.1.7 |
 | Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
+| Deployed apps in `make backup`, `make restore-all` | after v0.6.0 | v0.1.7 |
 | `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## Reference

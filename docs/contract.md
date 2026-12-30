@@ -75,8 +75,9 @@ make secret-rm APP=<name> KEY=<KEY>
 make ingress-enable INGRESS=cloudflare
 make ingress-token INGRESS=cloudflare
 make ingress-disable
-make backup                       # host.conf, soak records, app data → ~/.nimwake-backup/<device>
+make backup                       # host.conf, soak records, app data, deployed apps → ~/.nimwake-backup/<device>
 make restore-data
+make restore-all                  # install a new phone and bring back host.conf, apps and app data
 make doctor
 make device-status
 make verify                       # every check that needs no hands

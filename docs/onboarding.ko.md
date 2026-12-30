@@ -34,7 +34,7 @@ nimwake-android를 checkout한 곳에서 한 번:
 ```sh
 make install          # packages, proot Ubuntu, key-only sshd, Core, supervisor, doctor
 make doctor           # [OK]/[WARN]/[FAIL] for the phone
-make backup           # keep host.conf and soak records on this machine
+make backup           # keep host.conf, apps and app data on this machine
 ```
 
 ssh가 되기 전까지 사람이 하는 몇 단계(앱 설치, `sshd` 실행, 키 등록)는 README의 기기 준비 절에 있다.
@@ -130,7 +130,7 @@ make new-app NAME=www KIND=static HOST=www.example.com EXPOSURE=public
 BUILD_CMD="pnpm --filter about... build"
 ```
 
-**앱이 남겨야 하는 데이터**(SQLite, 업로드, 캐시)는 환경 변수 `NIMWAKE_DATA_DIR`이 가리키는 디렉터리에 둔다 — 폰의 `/home/nimwake/data/<name>`. 배포가 만들고 변수를 채우니 직접 적지 않는다. 작업 디렉터리는 배포마다 새 release 폴더라 거기에 쓴 것은 다음 배포 뒤 사라진다. 데이터 디렉터리는 재배포, rollback, `remove-app`을 거쳐도 남고, `make backup`이 개발 머신으로 복사한다(초기화한 폰에는 `make restore-data`로 되살린다).
+**앱이 남겨야 하는 데이터**(SQLite, 업로드, 캐시)는 환경 변수 `NIMWAKE_DATA_DIR`이 가리키는 디렉터리에 둔다 — 폰의 `/home/nimwake/data/<name>`. 배포가 만들고 변수를 채우니 직접 적지 않는다. 작업 디렉터리는 배포마다 새 release 폴더라 거기에 쓴 것은 다음 배포 뒤 사라진다. 데이터 디렉터리는 재배포, rollback, `remove-app`을 거쳐도 남고, `make backup`이 개발 머신으로 복사한다(초기화한 폰에는 `make restore-data`로, 서버 전체는 `make restore-all`로 되살린다).
 
 ## 4. 배포하고 LAN에서 확인
 
@@ -234,6 +234,16 @@ make upgrade REV=v0.1.2   # lock → this machine → phone (Core, Host Layer) �
 make verify               # then check the phone
 git commit -am "nimwake-android v0.1.2"
 ```
+
+### 폰이 고장 났을 때
+
+```sh
+# in nimwake-android, with ~/.ssh/config pointing at the new phone
+make backup               # now and then, while the phone is fine
+make restore-all          # on a new or wiped phone: install, host.conf, apps, app data
+```
+
+`make backup`은 배포된 앱(지금 release와 직전 release), 앱 데이터, `host.conf`를 복사하고 지난 백업을 덮는다. 비밀 값은 복사하지 않고 이름만 적는다. `make restore-all`은 새 폰을 설치하고 앱마다 한 번씩 깨워 본 뒤, 사람이 해야 할 일을 알려 준다: 다시 넣을 비밀과 터널 토큰, DNS 이름, 배터리 설정, Tailscale. 비밀이 필요한 앱은 넣기 전까지 `[FAIL]`일 수 있다. 앱이나 데이터가 이미 있는 폰이면 거부한다. 옛 폰은 꺼 둔다 — 같은 터널 토큰으로 두 폰이 돌면 요청과 데이터가 갈라진다.
 
 ## 7. 주기 작업과 웹훅
 
@@ -343,6 +353,7 @@ make secrets APP=jobs    # names only, never values
 | `[server] aliases` | v0.5.0 | v0.1.6 |
 | `[schedule]` | v0.6.0(v0.5.0에는 알려진 버그) | v0.1.7 |
 | Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
+| `make backup`에 배포된 앱, `make restore-all` | v0.6.0 다음 | v0.1.7 |
 | `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## 참고
