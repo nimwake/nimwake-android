@@ -47,16 +47,49 @@ app_state() {
 		sed -n 's/.*"state":"\([A-Z_]*\)".*"pid":\([0-9nul]*\).*/\1 \2/p' | sed 's/ null$/ -/'
 }
 
+# 마지막으로 마친 재적재 "SEQ OK ERROR" (Core v0.1.8, §85). 아직 없었으면 "0 - ". 그 전 Core면 빈 값
+last_reload() {
+	[ -S "$sock" ] && [ -x "$cli" ] || return 0
+	"$cli" status --json --socket "$sock" 2>/dev/null |
+		sed -n -e 's/.*"last_reload":{"seq":\([0-9]*\),"at":"[^"]*","ok":\([a-z]*\),"error":\(.*\)}}$/\1 \2 \3/p' -e 's/.*"last_reload":null}$/0 - /p'
+}
+
+# 앱의 예약 작업이 지금 돌고 있으면 알린다 — 재적재는 끝나기를 기다리지 않고 그 process를 정지시킨다 (Core v0.1.8, §89)
+warn_running_job() {
+	[ -S "$sock" ] && [ -x "$cli" ] || return 0
+	"$cli" status --json --socket "$sock" 2>/dev/null | tr '{' '\n' | awk -v app="$1" '
+		/^"name":"/ { split($0, q, "\""); name = q[4] }
+		/^"due_at":/ && /"result":null/ && name == app { print "  warning: the scheduled job of " app " is running — this stops it before it finishes" }'
+}
+
 # SIGHUP을 보내고 Core의 재적재 결과 한 줄을 출력한다 (Core §76). 거부되면 1
 reload() {
+	_before="$(last_reload)"
+	_before="${_before%% *}"
 	_n="$(wc -l <"$log")"
 	kill -HUP "$daemon"
 	_i=0
 	while [ "$_i" -lt 50 ]; do
-		_line="$(tail -n +"$((_n + 1))" "$log" | grep -E 'reloaded: |keeping the current set' | tail -n 1)"
-		if [ -n "$_line" ]; then
-			echo "  core: ${_line#*nimwaked: }"
-			case "$_line" in *"reloaded: "*) return 0 ;; *) return 1 ;; esac
+		if [ -n "$_before" ]; then
+			# 번호가 오르면 끝난 것이다. 로그에는 앱의 출력도 섞이므로 문구를 믿지 않는다
+			_last="$(last_reload)"
+			if [ -n "$_last" ] && [ "${_last%% *}" -gt "$_before" ]; then
+				_last="${_last#* }"
+				case "$_last" in
+				("true "*) echo "  core: reloaded"; return 0 ;;
+				(*)
+					echo "  core: rejected — $(printf '%s' "${_last#* }" | sed -e 's/^"//' -e 's/"$//' -e 's/\\\(["\\]\)/\1/g')"
+					return 1
+					;;
+				esac
+			fi
+		else
+			# Core v0.1.7까지는 로그가 유일한 단서다
+			_line="$(tail -n +"$((_n + 1))" "$log" | grep -E 'reloaded: |keeping the current set' | tail -n 1)"
+			if [ -n "$_line" ]; then
+				echo "  core: ${_line#*nimwaked: }"
+				case "$_line" in *"reloaded: "*) return 0 ;; *) return 1 ;; esac
+			fi
 		fi
 		sleep 0.2
 		_i=$((_i + 1))
@@ -153,6 +186,7 @@ if [ -f "$cur" ]; then
 	cp "$cur" "$prev"
 fi
 cp "$stage/nimwake.toml" "$cur"
+warn_running_job "$name"
 if ! reload; then
 	echo "apps: Core rejected the reload — restoring the previous manifest" >&2
 	if [ -n "$prev" ]; then cp "$prev" "$cur"; else rm -rf "${manifests:?}/$name"; fi
@@ -262,6 +296,7 @@ m="$manifests/$name/nimwake.toml"
 cp "$m" "$m.bak"
 sed -i "s#^working_dir = .*#working_dir = \"/home/nimwake/apps/$name/releases/$prev\"#" "$m" # portable-ok: 기기(Termux, GNU)에서 돈다
 echo "== rollback $name: $cur → $prev"
+warn_running_job "$name"
 if reload; then
 	echo "$prev" >"$apps/$name/current"
 	echo "$cur" >"$apps/$name/previous"
@@ -286,6 +321,7 @@ mkdir -p "$apps/$name"
 mv "$m" "$apps/$name/removed.toml"
 rmdir "$manifests/$name" 2>/dev/null || true
 echo "== remove $name (releases kept in /home/nimwake/apps/$name, data in /home/nimwake/data/$name)"
+warn_running_job "$name"
 if ! reload; then
 	echo "apps: Core kept the current set — restoring $name" >&2
 	mkdir -p "$manifests/$name"
