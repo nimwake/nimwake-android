@@ -95,6 +95,18 @@ launched_at_least() { [ "$(launches)" -ge "$1" ]; }
 	[ "$(launches)" -eq 1 ]
 }
 
+@test "a server moved to another phone does not start (make migrate)" {
+	mkdir -p "$NIMWAKE_HOST_HOME"
+	echo "moved to new-phone on 2026-01-01 00:00" >"$NIMWAKE_HOST_HOME/retired"
+	run "$host" start
+	[ "$status" -ne 0 ]
+	[[ "$output" == *"moved to new-phone"* ]]
+	[ ! -f "$FAKE_DIR/launches" ]
+	rm "$NIMWAKE_HOST_HOME/retired"
+	"$host" start
+	wait_for 5 state_is RUNNING
+}
+
 @test "exit 78 → UNHEALTHY, no restart" {
 	echo config >"$FAKE_DIR/mode"
 	"$host" start

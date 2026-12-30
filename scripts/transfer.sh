@@ -1,6 +1,7 @@
 # shellcheck shell=sh
 # shellcheck disable=SC2016,SC2034 # 작은따옴표 안 $는 모두 기기에서 푼다 · 변수는 source한 쪽이 쓴다
-# 서버 하나를 통째로 옮기는 데 쓰는, 기기에서 도는 조각들. backup.sh(백업 · restore-all)가 source한다. (#118)
+# 서버 하나를 통째로 옮기는 데 쓰는, 기기에서 도는 조각들. backup.sh(백업 · restore-all)와
+# migrate.sh(이식)가 source한다. (#118)
 #
 # 표준 입력을 tar가 쓰는 명령이 있어 스크립트를 ssh의 인자(문자열)로 넘긴다. 값은 여기서 끼워 넣지 않는다.
 # 받는 쪽은 stage(~/.nimwake-host/incoming)에 모두 받은 뒤 제자리로 옮긴다 — 끊겨도 반쯤 놓인 앱이 없다
@@ -69,6 +70,28 @@ for k in data secrets apps .nimwake/apps; do
 done
 rm -rf "$stage"
 if [ -d "$aside" ]; then echo "  what was on the phone is kept in /home/nimwake/${aside##*/}"; fi
+'
+
+# 이 폰의 서버를 멈추고 재부팅해도 다시 뜨지 않게 한다. 내용은 지우지 않는다. 이유는 표준 입력으로 받는다.
+# 표시(retired)는 nimwake-host start가 읽는다. 그것을 모르는 옛 버전을 위해 부팅 스크립트도 치운다 —
+# 실행 비트를 떼는 것으로는 모자란다: Termux:Boot가 실행 비트를 다시 켠다
+on_phone_retire='set -eu
+mkdir -p "$h/boot-disabled"
+cat >"$h/retired"
+if [ -f "$HOME/.termux/boot/10-nimwake" ]; then mv "$HOME/.termux/boot/10-nimwake" "$h/boot-disabled/10-nimwake"; fi
+nimwake-host stop </dev/null
+if pgrep -f "^/opt/nimwake/bin/nimwaked|nimwake-host [_]_supervise" >/dev/null; then
+	echo "transfer: the server is still running" >&2
+	exit 1
+fi
+'
+
+# 표시를 지우고 부팅 스크립트를 되돌린다 (시작은 하지 않는다)
+on_phone_unretire='rm -f "$h/retired"
+if [ -f "$h/boot-disabled/10-nimwake" ]; then
+	mkdir -p "$HOME/.termux/boot"
+	mv "$h/boot-disabled/10-nimwake" "$HOME/.termux/boot/10-nimwake"
+fi
 '
 
 # 서버를 띄우고 RUNNING까지 기다린다

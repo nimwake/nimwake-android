@@ -78,6 +78,8 @@ make ingress-disable
 make backup                       # host.conf, soak records, app data, deployed apps → ~/.nimwake-backup/<device>
 make restore-data
 make restore-all                  # install a new phone and bring back host.conf, apps and app data
+make migrate FROM=<ssh name> TO=<ssh name>       # move the whole server to another phone
+make migrate-undo FROM=<ssh name> TO=<ssh name>
 make doctor
 make device-status
 make verify                       # every check that needs no hands

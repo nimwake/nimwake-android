@@ -245,6 +245,16 @@ make restore-all          # on a new or wiped phone: install, host.conf, apps, a
 
 `make backup`은 배포된 앱(지금 release와 직전 release), 앱 데이터, `host.conf`를 복사하고 지난 백업을 덮는다. 비밀 값은 복사하지 않고 이름만 적는다. `make restore-all`은 새 폰을 설치하고 앱마다 한 번씩 깨워 본 뒤, 사람이 해야 할 일을 알려 준다: 다시 넣을 비밀과 터널 토큰, DNS 이름, 배터리 설정, Tailscale. 비밀이 필요한 앱은 넣기 전까지 `[FAIL]`일 수 있다. 앱이나 데이터가 이미 있는 폰이면 거부한다. 옛 폰은 꺼 둔다 — 같은 터널 토큰으로 두 폰이 돌면 요청과 데이터가 갈라진다.
 
+### 새 폰으로 옮기기
+
+```sh
+# in nimwake-android, with both phones in ~/.ssh/config
+make migrate FROM=nimwake-phone TO=new-phone
+make migrate-undo FROM=nimwake-phone TO=new-phone   # back to the old phone
+```
+
+두 폰이 모두 살아 있으면 `make migrate`가 비밀까지 전부 폰에서 폰으로 바로 옮긴다. 비밀 값은 개발 머신의 디스크에 쓰지 않는다. 새 폰을 먼저 설치하고, 옛 서버를 멈춘 뒤 복사하고, 해시를 비교하고, 앱마다 깨워 본다. 하나라도 실패하면 옛 폰이 다시 서비스한다. 끝나면 옛 서버는 재부팅해도 멈춰 있고 파일은 모두 남는다. `make migrate-undo`로 되돌리되, 그동안 새 폰에 쓴 데이터는 새 폰에 남는다. 명령이 끝날 때 사람이 할 일을 보여 준다: DNS 이름, `~/.ssh/config`, `host.conf`의 네트워크 값, 배터리 설정, Tailscale.
+
 ## 7. 주기 작업과 웹훅
 
 잠든 앱은 자기 cron을 돌리지 못한다. **Core가 정해진 시각에 깨우거나**(Core v0.1.7 이상을 쓴다), 폰 밖에서 호출한다.
@@ -353,7 +363,7 @@ make secrets APP=jobs    # names only, never values
 | `[server] aliases` | v0.5.0 | v0.1.6 |
 | `[schedule]` | v0.6.0(v0.5.0에는 알려진 버그) | v0.1.7 |
 | Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
-| `make backup`에 배포된 앱, `make restore-all` | v0.6.0 다음 | v0.1.7 |
+| `make backup`에 배포된 앱, `make restore-all`, `make migrate` | v0.6.0 다음 | v0.1.7 |
 | `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## 참고
