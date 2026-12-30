@@ -2,7 +2,7 @@
 # 기기 설치 — 개발 머신에서 한 번에. (A4, PRD §35–§36)
 #
 #   install/install-android.sh  (기기: 패키지 · proot Ubuntu · 키 로그인 sshd)
-#     → make fetch-core (dist/가 없을 때)
+#     → make fetch-core (dist/가 없거나 core.lock과 다를 때)
 #     → scripts/deploy.sh (binary · manifest · nimwake-host · Termux:Boot 스크립트)
 #     → nimwake-host start → RUNNING
 #     → scripts/doctor.sh
@@ -49,7 +49,8 @@ ssh -o BatchMode=yes -o ConnectTimeout=10 "$device" true 2>/dev/null || first_st
 echo "== device: packages · proot Ubuntu · sshd"
 ssh "$device" sh -s <"$root/install/install-android.sh"
 
-if [ ! -x "$root/dist/aarch64/nimwaked" ]; then
+if [ ! -x "$root/dist/aarch64/nimwaked" ] ||
+	! grep -qx "commit=$(sed -n 's/^rev=//p' "$root/core.lock")" "$root/dist/aarch64/BUILD_INFO" 2>/dev/null; then
 	echo "== fetch-core"
 	"$root/scripts/fetch-core.sh"
 fi

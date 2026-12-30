@@ -8,9 +8,19 @@ set -eu
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 device="${NIMWAKE_DEVICE:-nimwake-phone}"
 stage='.nimwake-host/stage'
+# shellcheck source=scripts/transfer.sh
+. "$root/scripts/transfer.sh"
 
 if [ ! -x "$root/dist/aarch64/nimwaked" ]; then
 	echo "deploy: dist/aarch64/nimwaked 가 없다. 먼저 make fetch-core" >&2
+	exit 1
+fi
+
+# dist/는 git에 없다 — git pull로 core.lock이 올라가도 옛 binary가 남아, 그대로 놓으면 폰의 Core가 내려간다
+want="$(sed -n 's/^rev=//p' "$root/core.lock")"
+have="$(sed -n 's/^commit=//p' "$root/dist/aarch64/BUILD_INFO" 2>/dev/null || true)"
+if [ "$have" != "$want" ]; then
+	echo "deploy: dist/aarch64 is Core $(sed -n 's/^ref=//p' "$root/dist/aarch64/BUILD_INFO" 2>/dev/null) (${have:-unknown commit}), core.lock pins $(sed -n 's/^tag=//p' "$root/core.lock") ($want) — make fetch-core, then deploy again" >&2
 	exit 1
 fi
 
@@ -27,7 +37,7 @@ fi
 apps_dir=""
 [ -d "$root/dist/apps" ] && apps_dir="dist/apps"
 # shellcheck disable=SC2086 # apps_dir은 비어 있으면 인자가 아니다
-(cd "$root" && tar -cf - dist/aarch64 $apps_dir guest host) |
+(cd "$root" && pack dist/aarch64 $apps_dir guest host) |
 	ssh "$device" "rm -rf $stage && mkdir -p $stage && tar -xf - -C $stage"
 
 # Termux $HOME은 proot 안에서 보이지 않으므로 stage를 bind한다.

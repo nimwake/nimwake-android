@@ -218,3 +218,41 @@ rolled_back() {
 		fi
 	done
 }
+
+# macOS: 확장 속성이 붙은 파일은 tar가 ._짝을 함께 묶고, exFAT 디스크에는 ._파일이 실제로 있다
+@test "deploy leaves macOS ._ files behind" {
+	mkdir "$app/bundle/site"
+	echo hi >"$app/bundle/site/index.html"
+	echo junk >"$app/bundle/site/._index.html"
+	if command -v xattr >/dev/null; then xattr -w user.test 1 "$app/bundle/server.js" "$app/bundle/site/index.html"; fi
+	# 보내는 tar를 따로 남긴다 — macOS의 tar는 풀 때도 목록에서도 ._를 숨겨, 폰(GNU tar)에서 생길 것이 보이지 않는다
+	real="$(command -v tar)"
+	printf '#!/bin/sh\ncase "$*" in *"-cf -"*) "%s" "$@" | tee "%s/sent.$$" ;; *) exec "%s" "$@" ;; esac\n' "$real" "$t" "$real" >"$t/bin/tar"
+	chmod +x "$t/bin/tar"
+	deploy_with 200 0 RUNNING
+	kept
+	[ -f "$apps/releases/$(cat "$apps/current")/site/index.html" ]
+	names="$(python3 -c 'import sys, tarfile
+for f in sys.argv[1:]: print(*tarfile.open(f).getnames(), sep="\n")' "$t"/sent.*)"
+	[[ "$names" == *"bundle/site/index.html"* ]]
+	[[ "$names" != *"._"* ]]
+}
+
+# make deploy: dist/는 git에 없어 core.lock보다 옛것일 수 있다
+@test "make deploy refuses a Core that is not the one core.lock pins, before touching the phone" {
+	repo="$t/repo"
+	mkdir -p "$repo/dist/aarch64"
+	cp -R "$root/scripts" "$repo/"
+	printf 'tag=v0.1.7\nrev=new\n' >"$repo/core.lock"
+	printf 'ref=v0.1.6\ncommit=old\n' >"$repo/dist/aarch64/BUILD_INFO"
+	: >"$repo/dist/aarch64/nimwaked"
+	chmod +x "$repo/dist/aarch64/nimwaked"
+	printf '#!/bin/sh\necho called >>"%s/ssh-calls"\nexit 1\n' "$t" >"$t/bin/ssh"
+	run env FORCE=1 "$repo/scripts/deploy.sh"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"v0.1.6 (old)"*"v0.1.7 (new)"*"make fetch-core"* ]]
+	[ ! -e "$t/ssh-calls" ]
+	printf 'ref=v0.1.7\ncommit=new\n' >"$repo/dist/aarch64/BUILD_INFO"
+	run env FORCE=1 "$repo/scripts/deploy.sh"
+	[ -e "$t/ssh-calls" ]
+}
