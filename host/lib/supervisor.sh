@@ -20,6 +20,7 @@ set_state() {
 	if [ "$1" = UNHEALTHY ]; then
 		alert unhealthy "nimwaked UNHEALTHY — $2"
 	fi
+	publish_status
 }
 
 # supervisor가 살아 있던 마지막 시각. 감시 주기마다 덮어쓴다 — Termux가 통째로 죽으면 아무것도 남기지 못하므로
@@ -177,6 +178,7 @@ check_storage() {
 housekeeping() {
 	check_storage
 	check_battery
+	record_history
 	rotate_logs
 	heartbeat_ping
 }
@@ -203,6 +205,7 @@ monitor_daemon() {
 	_housekeeping_next=$(($(date +%s) + NIMWAKE_HOUSEKEEPING_INTERVAL))
 	# 네트워크는 상태만 기록한다 — 끊겨도 daemon을 내리지 않는다 (PRD §13, network.sh)
 	check_network
+	publish_status
 	_network_next=$(($(date +%s) + NIMWAKE_NET_INTERVAL))
 	_failures=0
 	while :; do
@@ -216,6 +219,8 @@ monitor_daemon() {
 			housekeeping
 			_housekeeping_next=$(($(date +%s) + NIMWAKE_HOUSEKEEPING_INTERVAL))
 		fi
+		# 앱은 updated_at으로 supervisor가 살아 있는지 안다 — 바뀐 것이 없어도 다시 쓴다
+		publish_status
 		if health_probe; then
 			_failures=0
 			continue
@@ -246,6 +251,10 @@ sleep_unless_stopped() {
 # 0: STOPPED로 끝남 · 1: UNHEALTHY로 끝남
 supervise() {
 	_restarts=""
+	# shellcheck disable=SC2034 # status.sh가 읽는다 — 상태를 쓰는 것이 supervisor 자신이다
+	st_supervising=1
+	# 쓰다가 끊긴 지난번의 것
+	rm -f "$NIMWAKE_RUN"/.publish.*
 	while :; do
 		rm -f "$NIMWAKE_RUN/hung"
 		set_state STARTING ""

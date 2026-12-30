@@ -103,7 +103,37 @@ make verify
 make upgrade REV=<tag>
 ```
 
-On the phone: `nimwake-host start | stop | status | logs [N]`, and `nimwake` — the Core CLI with the control socket already set (`nimwake status`, `nimwake status --json`; the JSON is Core's contract and carries its own `contract` number).
+On the phone: `nimwake-host start | stop | status [--json] | logs [N]`, and `nimwake` — the Core CLI with the control socket already set (`nimwake status`, `nimwake status --json`; the JSON is Core's contract and carries its own `contract` number).
+
+## Host status
+
+What the phone itself is doing, for a dashboard app. `nimwake-host status --json` prints it on the phone, and every app can read it as files — they come with the control socket (`NIMWAKE_CONTROL_SOCKET=1`):
+
+| | |
+| - | - |
+| `/run/nimwake/host.json` | the object below, rewritten about every 30 seconds and when the server's state changes. A reader never sees a half-written file. **Check `updated_at`**: when the supervisor stops, the file keeps its last values |
+| `/run/nimwake/history.jsonl` | one line per housekeeping run (`NIMWAKE_HOUSEKEEPING_INTERVAL`, 10 minutes), oldest first, for `NIMWAKE_HISTORY_DAYS` |
+
+```json
+{
+  "contract": 1,
+  "updated_at": "2026-01-01T00:00:00Z",
+  "host_version": "0.7.0",
+  "booted_at": "2025-12-28T00:00:00Z",
+  "supervisor": { "running": true, "state": "RUNNING", "since": "2025-12-28T00:03:00Z" },
+  "last_unclean": { "at": "2025-12-28T00:03:00Z", "cause": "reboot" },
+  "battery": { "level": "ok", "percent": 100, "plugged": "PLUGGED_AC", "status": "FULL", "temperature_c": 26.4, "checked_at": "2025-12-31T23:55:00Z" },
+  "memory": { "available_mb": 2800, "total_mb": 5300 },
+  "storage": { "level": "ok", "free_mb": 96000 },
+  "network": { "state": "ONLINE", "since": "2025-12-28T00:03:00Z" }
+}
+```
+
+```json
+{"at":"2026-01-01T00:00:00Z","battery_percent":100,"temperature_c":26.4,"plugged":"PLUGGED_AC","memory_available_mb":2800,"storage_free_mb":96000}
+```
+
+A value that could not be read is `null`. New fields do not change `contract`, so ignore the ones you do not know. `supervisor.state` is `STARTING`, `RUNNING`, `BACKOFF`, `UNHEALTHY` or `STOPPED`; `network.state` is `ONLINE`, `DEGRADED`, `OFFLINE` or `RECOVERING`; `battery.level` is `ok`, `low`, `unplugged`, `draining` or `unknown`; `storage.level` is `ok` or `low`; `last_unclean.cause` is `reboot`, `killed` or `unknown`. The apps themselves are in Core's `nimwake status --json`. Every app on the phone can read these files, so they hold no addresses, network names, URLs or log text.
 
 ## `host.conf`
 
@@ -120,6 +150,7 @@ On the phone: `nimwake-host start | stop | status | logs [N]`, and `nimwake` —
 | `NIMWAKE_HEALTH_INTERVAL` · `NIMWAKE_HEALTH_FAILURES` | how often the supervisor probes Core, and after how many failures it restarts it |
 | `NIMWAKE_MAX_RESTARTS` · `NIMWAKE_RESTART_WINDOW` | crash-loop limit — that many restarts within the window means `UNHEALTHY` |
 | `NIMWAKE_HOUSEKEEPING_INTERVAL` | seconds between storage, battery and log-rotation checks |
+| `NIMWAKE_HISTORY_DAYS` | how many days of `history.jsonl` to keep (default 7). `0` turns it off |
 | `NIMWAKE_MIN_FREE_MB` · `NIMWAKE_STORAGE_CLEANUP` | low-storage alert threshold, and whether rotated logs are removed first |
 | `NIMWAKE_NOTIFY` | phone notification command; message in `$1`, kind (`storage`, `battery`, `unhealthy`, `lost`, `ingress`, `network`) in `$2` |
 | `NIMWAKE_ALERT_URL` · `NIMWAKE_ALERT_FORMAT` | where to POST the same alerts off the phone, and how: `text` (ntfy and the like), `discord`, `slack`. The URL is a secret |

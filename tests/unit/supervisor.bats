@@ -209,6 +209,7 @@ load_libs() {
 	. "$root/host/lib/network.sh"
 	. "$root/host/lib/alert.sh"
 	. "$root/host/lib/battery.sh"
+	. "$root/host/lib/status.sh"
 }
 
 @test "check_storage logs and notifies only when the level changes" {
@@ -336,6 +337,20 @@ load_libs() {
 	state_is RUNNING
 	[ "$(cut -d' ' -f6 "$NIMWAKE_HOST_HOME/run/state")" = "$pid" ]
 	[ "$(launches)" -eq 1 ]
+}
+
+# 앱에게 넘기는 상태 (#120) — 형식은 status.bats가 본다. 여기서는 돌고 있는 supervisor가 계속 새로 쓰는지만
+@test "the running supervisor keeps host.json fresh and leaves the last state behind" {
+	json="$NIMWAKE_HOST_HOME/run/core/host.json"
+	"$host" start
+	wait_for 5 state_is RUNNING
+	wait_for 10 grep -q '"running":true,"state":"RUNNING"' "$json"
+	was="$(sed 's/.*"updated_at":"\([^"]*\)".*/\1/' "$json")"
+	sleep 4
+	[ "$(sed 's/.*"updated_at":"\([^"]*\)".*/\1/' "$json")" != "$was" ]
+	[ -s "$NIMWAKE_HOST_HOME/run/core/history.jsonl" ]
+	"$host" stop
+	grep -q '"running":false,"state":"STOPPED"' "$json"
 }
 
 # ingress provider (Phase 2 03 "2. ingress provider 계약") — 가짜 provider로 감시 루프를 본다

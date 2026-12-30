@@ -4,6 +4,7 @@
 #   nimwake-host start      supervisor를 백그라운드로 띄운다 (이미 떠 있으면 그대로)
 #   nimwake-host stop       nimwaked를 graceful하게 내리고 supervisor를 끝낸다
 #   nimwake-host status     상태 · supervisor · nimwaked · health · 네트워크 · 남은 저장공간
+#   nimwake-host status --json   같은 것을 JSON으로 — 형식은 docs/contract.md "Host status" (#120)
 #   nimwake-host logs [N]   supervisor.log와 nimwaked.log의 마지막 N줄 (기본 40)
 #
 # 기기에서는 make deploy가 ~/.nimwake-host/{bin,lib}에 설치하고 $PREFIX/bin에 링크한다.
@@ -27,6 +28,8 @@ lib="${NIMWAKE_HOST_LIB:-$HOME/.nimwake-host/lib}"
 . "$lib/alert.sh"
 # shellcheck source=../lib/battery.sh
 . "$lib/battery.sh"
+# shellcheck source=../lib/status.sh
+. "$lib/status.sh"
 
 pid_file="$NIMWAKE_RUN/supervisor.pid"
 
@@ -190,11 +193,20 @@ cmd_logs() {
 case "${1:-}" in
 start) cmd_start ;;
 stop) cmd_stop ;;
-status) cmd_status ;;
+status)
+	case "${2:-}" in
+	--json) host_status_json ;;
+	'') cmd_status ;;
+	*)
+		echo "usage: nimwake-host status [--json]" >&2
+		exit 2
+		;;
+	esac
+	;;
 logs) shift; cmd_logs "$@" ;;
 __supervise) cmd_supervise ;;
 *)
-	echo "usage: nimwake-host start | stop | status | logs [N]" >&2
+	echo "usage: nimwake-host start | stop | status [--json] | logs [N]" >&2
 	exit 2
 	;;
 esac

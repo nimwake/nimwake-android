@@ -13,12 +13,12 @@
 - **`make restore-all` — 폰이 고장 나거나 없어졌을 때 새 폰을 마지막 백업으로 세운다** (#118): 설치 뒤 `host.conf` · 앱 · 앱 데이터를 놓고 앱마다 깨워 본다. 이미 쓰고 있는 폰이면 거부하고, `FORCE=1`이면 있던 것을 `/home/nimwake/replaced-<시각>/`으로 옮겨 둔다
 - **`make migrate FROM=… TO=…` — 두 폰이 모두 살아 있을 때 서버 전체를 옮긴다** (#118): 새 폰을 설치한 뒤 옛 폰을 멈추고 앱 · 데이터 · 비밀 · `host.conf`를 옮긴다. 비밀 값은 개발 머신의 디스크에 쓰지 않는다. 해시를 비교하고 앱마다 깨워 보며, 실패하면 옛 폰을 다시 띄운다. 옛 폰은 재부팅해도 시작하지 않고(`nimwake-host start`가 거부한다) 내용은 그대로 남는다 — `make migrate-undo`로 되돌린다
 - `make backup`이 배포된 앱(지금 release와 직전 release · manifest · 노출 선언)도 담는다. **비밀 값은 여전히 담지 않는다** — 이름만 적어 두고 `restore-all`이 다시 넣을 것을 알린다 (#118)
+- **호스트 상태를 앱이 읽는다** (#120): 격리된 앱에서는 보이지 않던 배터리 · 온도 · 네트워크 · supervisor 상태 · 켠 시각을 `/run/nimwake/host.json`(약 30초마다)과 `history.jsonl`(10분마다 한 줄, `NIMWAKE_HISTORY_DAYS`일 — 기본 7)로 넘긴다. 폰에서는 `nimwake-host status --json`. 형식은 [계약](docs/contract.ko.md)에 있다. 모든 앱이 읽으므로 주소 · URL · 로그는 넣지 않는다. `make deploy` 뒤 `make restart`부터 쓰인다
 
 ### Fixed
 
 - macOS에서 `make restore-data`가 앱 데이터에 `._` 파일을 끼워 넣었다 — macOS tar가 확장 속성을 파일로 묶는다
 - 초기화한 폰에 `host.conf`를 되살릴 때 알림 URL(비밀)이 화면에 나왔다 — 가린다
-
 - `make backup`이 앱 데이터를 받다 끊기면 **이전 백업을 비었거나 잘린 것으로 바꾸고 성공으로 끝났다** (#117) — 이제 모두 받은 뒤에만 바꾸고, 끊기면 이전 백업을 둔 채 실패한다. 폰에 앱 데이터가 없으면(초기화한 폰) 이미 받아 둔 것을 지우지 않는다
 - macOS에서 `make backup`이 깨어 있던 앱을 알리지 못했다 — BSD sed가 읽지 못하는 문법이었다
 
