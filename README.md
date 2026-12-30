@@ -44,7 +44,8 @@ Daemon recovery ✓   Network recovery ✓   24h soak ✓   72h soak ✓
 
 | nimwake-android | Core | 검증 |
 | --------------- | ---- | ---- |
-| **`v0.7.0`** · `main` | **`v0.1.7`** (`a2b1ed8`, release asset) | `make verify` 7단계 ✓ (2026-12-30) — lifecycle · recovery · LAN · 실제 앱. 매분 일정은 충전 중 거의 나흘 동안 5,634/5,634 ✓ ([19](.docs/validation/19-doze-timers.md), #95). `restore-all` · `migrate`는 두 번째 폰에서 확인 전 (#118) |
+| `main` | **`v0.1.8`** (`23e487d`, release asset) | `make verify` 7단계 ✓ (2026-12-30) — lifecycle · recovery · LAN · 실제 앱. `last_reload`로 배포 · 거부 · 되돌림, 도는 작업과 재시작 직전의 경고 ✓ |
+| **`v0.7.0`** | **`v0.1.7`** (`a2b1ed8`, release asset) | `make verify` 7단계 ✓ (2026-12-30) — lifecycle · recovery · LAN · 실제 앱. 매분 일정은 충전 중 거의 나흘 동안 5,634/5,634 ✓ ([19](.docs/validation/19-doze-timers.md), #95). `restore-all` · `migrate`는 두 번째 폰에서 확인 전 (#118) |
 | **`v0.6.0`** | **`v0.1.7`** (`a2b1ed8`, release asset) | `make verify` 7단계 ✓ (2026-12-26) — lifecycle · recovery · LAN · 실제 앱. §89 `[schedule]`은 충전 중에 매분 253/253 ✓, 버그 셋의 수정은 개발 머신(x86_64)의 재현 시험 ✓. 서버 앱 · `tailnet` 앱 배포는 `v0.1.6`에서 ✓ (#112 · #113) |
 | **`v0.5.0`** | **`v0.1.6`** (`f2efa5e`, release asset) | `make verify` 7단계 ✓ (2026-12-23, #104) — lifecycle · recovery · LAN · 실제 앱. §87 `aliases` · §89 `[schedule]`은 기기 검증 전 (#95) |
 | `v0.4.0` · `v0.3.0` · `v0.2.0` · `v0.1.1` | `v0.1.4` (`bf79367`, release asset) | control socket(§85 · §86) — lifecycle · recovery · 실제 앱 ✓ ([18](.docs/validation/18-core-v0.1.4-control-socket.md), #71) |

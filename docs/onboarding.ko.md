@@ -274,6 +274,7 @@ path = "/cron/nightly"     # requested once after waking
 - **놓친 실행은 건너뛴다. 따라잡지 않는다.** 폰이 꺼져 있거나 그 순간 서버가 재시작되면 그 회차는 사라진다. 작업 시각 앞뒤로 배포나 `make restart`를 하지 않고, 한 번 건너뛰어도 괜찮게 만든다.
 - **`allow`는 이 요청에 걸리지 않는다.** 요청이 앱으로 바로 가므로 LAN 전용 앱에 `"127.0.0.1/32"`가 필요 없다 — 이것 때문에 넣었다면 뺀다. 터널도 함께 들어온다.
 - **공개 앱이면 그 경로는 인터넷에서도 닿는다.** `Nimwake-Scheduled: 1` 헤더가 있을 때만 작업을 받는다 — 밖에서 온 요청에서는 gateway가 이 헤더를 지운다(Core v0.1.7. 그 전 버전은 지우지 않는다).
+- **돌았는지는 폰에서 `nimwake status --json`으로 본다**(Core v0.1.8). 앱의 `schedule`에 다음 예정 시각과 마지막 결과가 있다. `make restart`는 60초 안에 시작하거나 돌고 있는 작업을 알리고 5초를 기다린다 — 매분 깨우는 앱이 있으면 늘 나온다.
 
 | 필요한 것 | 쓰는 것 |
 | --------- | ------- |
@@ -365,6 +366,7 @@ make secrets APP=jobs    # names only, never values
 | Node 서버 앱(`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
 | `make backup`에 배포된 앱, `make restore-all`, `make migrate` | v0.7.0 | v0.1.7 |
 | 호스트 상태(`/run/nimwake/host.json`, `history.jsonl`, `nimwake-host status --json`) | v0.7.0 | v0.1.7 |
+| 예약의 다음 시각과 마지막 결과(`nimwake status --json`), 예약 직전의 재시작 경고 | v0.7.0 다음 | v0.1.8 |
 | `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## 참고
