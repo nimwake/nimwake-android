@@ -235,6 +235,8 @@ make verify               # then check the phone
 git commit -am "nimwake-android v0.1.2"
 ```
 
+**A restart stops everything for a few seconds** — about 4 on a Galaxy A51. The old server ends before the new one starts, so requests in that time are refused, and every app starts asleep. `make upgrade` and `make restart` (after changing `host.conf`) do this. `make deploy APP=…` does not: only that app is replaced and the others keep running.
+
 ### If the phone breaks
 
 ```sh
@@ -367,6 +369,7 @@ make secrets APP=jobs    # names only, never values
 | Deployed apps in `make backup`, `make restore-all`, `make migrate` | v0.7.0 | v0.1.7 |
 | Host status (`/run/nimwake/host.json`, `history.jsonl`, `nimwake-host status --json`) | v0.7.0 | v0.1.7 |
 | Next time and last result of a schedule (`nimwake status --json`), warning before a restart cuts one off | after v0.7.0 | v0.1.8 |
+| Settings that can never work are refused at startup | after v0.7.0 | v0.1.9 |
 | `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## Reference

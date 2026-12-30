@@ -235,6 +235,8 @@ make verify               # then check the phone
 git commit -am "nimwake-android v0.1.2"
 ```
 
+**재시작하면 몇 초 동안 전부 멈춘다** — Galaxy A51에서 약 4초. 이전 서버가 끝난 뒤에 새 서버가 뜨므로 그 사이의 요청은 거부되고, 앱은 모두 잠든 채로 시작한다. `make upgrade`와 `make restart`(`host.conf`를 바꿨을 때)가 그렇다. `make deploy APP=…`는 아니다: 그 앱만 바뀌고 나머지는 계속 돈다.
+
 ### 폰이 고장 났을 때
 
 ```sh
@@ -367,6 +369,7 @@ make secrets APP=jobs    # names only, never values
 | `make backup`에 배포된 앱, `make restore-all`, `make migrate` | v0.7.0 | v0.1.7 |
 | 호스트 상태(`/run/nimwake/host.json`, `history.jsonl`, `nimwake-host status --json`) | v0.7.0 | v0.1.7 |
 | 예약의 다음 시각과 마지막 결과(`nimwake status --json`), 예약 직전의 재시작 경고 | v0.7.0 다음 | v0.1.8 |
+| 결코 동작할 수 없는 설정을 기동 시점에 거부 | v0.7.0 다음 | v0.1.9 |
 | `exposure`의 `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## 참고
