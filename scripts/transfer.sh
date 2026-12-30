@@ -135,7 +135,8 @@ done
 exit "$bad"
 '
 
-# macOS의 tar는 확장 속성을 ._파일로 함께 묶는다 — 폰의 앱 데이터에 없던 파일이 생긴다
+# macOS의 tar는 확장 속성을 ._파일로 함께 묶는다 — 폰에 없던 파일이 생긴다. 폰으로 보내는 것은 모두 이것으로 묶는다
+# (deploy.sh · apps.sh도 이것 때문에 source한다)
 pack() {
 	COPYFILE_DISABLE=1 tar --no-xattrs -cf - "$@"
 }

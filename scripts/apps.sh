@@ -17,6 +17,8 @@ set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 device="${NIMWAKE_DEVICE:-nimwake-phone}"
+# shellcheck source=scripts/transfer.sh
+. "$root/scripts/transfer.sh"
 
 usage() {
 	echo "usage: apps.sh deploy APP_DIR | rollback NAME | remove NAME | list" >&2
@@ -112,8 +114,9 @@ cmd_deploy() {
 	fi
 	"$root/scripts/app-manifest.sh" render "$tmp/exposed.toml" "$workdir" "/home/nimwake/data/$name" "/home/nimwake/secrets/$name" >"$tmp/nimwake.toml"
 	mkdir -p "$tmp/bundle"
-	(cd "$dir/bundle" && tar -cf - .) | (cd "$tmp/bundle" && tar -xf -)
-	(cd "$tmp" && tar -cf - nimwake.toml bundle) |
+	# ._*: macOS가 외장 디스크(exFAT 등)에 남기는 파일 — 앱의 것이 아니고 정적 사이트면 그대로 공개된다
+	(cd "$dir/bundle" && pack --exclude='._*' .) | (cd "$tmp/bundle" && tar -xf -)
+	(cd "$tmp" && pack nimwake.toml bundle) |
 		ssh "$device" "rm -rf \$HOME/$stage && mkdir -p \$HOME/$stage && tar -xmf - -C \$HOME/$stage"
 
 	# 2) 기기에서: soak 대상 확인 → release로 옮김 → manifest 교체 → SIGHUP → 거부면 되돌림 → 정리

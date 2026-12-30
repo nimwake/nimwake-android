@@ -17,6 +17,8 @@
 
 ### Fixed
 
+- `make deploy`가 `dist/`의 Core가 `core.lock`과 다르면 거부한다 — `git pull`로 `core.lock`이 올라가도 받아 둔 옛 binary가 남아, 폰의 Core를 조용히 내릴 수 있었다. `make install`은 다르면 다시 받는다
+- macOS에서 `make deploy-app` · `make deploy`가 `._` 파일을 폰에 함께 올렸다 — 정적 사이트면 그대로 공개됐다. 이미 올라간 것은 앱을 다시 배포하면 새 release에는 없다
 - macOS에서 `make restore-data`가 앱 데이터에 `._` 파일을 끼워 넣었다 — macOS tar가 확장 속성을 파일로 묶는다
 - 초기화한 폰에 `host.conf`를 되살릴 때 알림 URL(비밀)이 화면에 나왔다 — 가린다
 - `make backup`이 앱 데이터를 받다 끊기면 **이전 백업을 비었거나 잘린 것으로 바꾸고 성공으로 끝났다** (#117) — 이제 모두 받은 뒤에만 바꾸고, 끊기면 이전 백업을 둔 채 실패한다. 폰에 앱 데이터가 없으면(초기화한 폰) 이미 받아 둔 것을 지우지 않는다
