@@ -245,6 +245,16 @@ make restore-all          # on a new or wiped phone: install, host.conf, apps, a
 
 `make backup` copies the deployed apps (this release and the previous one), their data and `host.conf`, and overwrites the last backup. It never copies secret values, only their names. `make restore-all` sets up the new phone, wakes every app once, and then lists what only you can do: the secrets and the tunnel token to put back, DNS names, battery settings, Tailscale. An app that needs a secret may show `[FAIL]` until you put it back. It refuses a phone that already has apps or data. Make sure the old phone stays off: two phones with the same tunnel token split requests and data.
 
+### Move to a new phone
+
+```sh
+# in nimwake-android, with both phones in ~/.ssh/config
+make migrate FROM=nimwake-phone TO=new-phone
+make migrate-undo FROM=nimwake-phone TO=new-phone   # back to the old phone
+```
+
+When both phones work, `make migrate` moves everything, secrets included, straight from one to the other; secret values are never written to your machine's disk. It installs the new phone first, stops the old server, copies, compares hashes, and wakes every app. If any of that fails, the old phone serves again. Afterwards the old server stays stopped, even after a reboot, and keeps all its files. `make migrate-undo` goes back, but data written on the new phone in the meantime stays there. The command ends with what is left for you: DNS names, `~/.ssh/config`, network values in `host.conf`, battery settings, Tailscale.
+
 ## 7. Scheduled jobs and webhooks
 
 An app that is asleep cannot run its own cron. **Core can wake it on a schedule** (use Core v0.1.7 or later), or something outside the phone can call it.
@@ -353,7 +363,7 @@ make secrets APP=jobs    # names only, never values
 | `[server] aliases` | v0.5.0 | v0.1.6 |
 | `[schedule]` | v0.6.0 (v0.5.0 with known bugs) | v0.1.7 |
 | Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
-| Deployed apps in `make backup`, `make restore-all` | after v0.6.0 | v0.1.7 |
+| Deployed apps in `make backup`, `make restore-all`, `make migrate` | after v0.6.0 | v0.1.7 |
 | `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## Reference

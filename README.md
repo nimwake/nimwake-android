@@ -105,6 +105,7 @@ WSL에서는 레포를 WSL 파일시스템(`~/dev/...`)에 clone한다 — `/mnt
 | `make backup` · `restore-data` · `restore-all` | 기기에만 있는 `host.conf` · soak 기록 · 앱 데이터(`/home/nimwake/data`) · 배포된 앱 → 개발 머신 `~/.nimwake-backup/<기기>`. 초기화한 기기면 `make install`이 `host.conf`를, `make restore-data`가 앱 데이터를 되살린다. 새 폰이면 `make restore-all` 하나로 설치부터 앱까지 (비밀 값은 가져오지 않는다 — 다시 넣을 이름을 알려 준다) |
 | `make device-status` | 기기에 지금 무엇이 도는가 — Core(설치 · 메모리) · supervisor · soak. 배포 전에 먼저 |
 | `make restart` | supervisor를 다시 띄운다 — `host.conf` 변경 반영 (soak 중 거부) |
+| `make migrate FROM=… TO=…` · `migrate-undo` | 두 폰이 모두 살아 있을 때 서버 전체를 비밀까지 새 폰으로. 실패하면 옛 폰이 다시 뜬다. 옛 폰의 내용은 지우지 않는다 |
 | `make secret APP=… KEY=… < 파일` · `secrets` · `secret-rm` | 앱의 비밀을 폰에 — 표준 입력으로만, 0600, 앱은 `NIMWAKE_SECRETS_DIR`로. 목록은 이름만. 백업하지 않는다 |
 | `make test-schedule ACTION=start` · `report` · `stop` | 예정된 깨움(§89)이 제때 도는가 — 매분 일정을 걸고 놓친 횟수를 센다 |
 | `make verify` | 사람 손이 필요 없는 기기 검증 전부 — doctor · Core socket · 전원 · lifecycle · recovery · LAN · 실제 앱. 표와 단계별 로그를 `dist/verify/<UTC>/`에. soak 중 거부 |

@@ -11,6 +11,7 @@
 ### Added
 
 - **`make restore-all` — 폰이 고장 나거나 없어졌을 때 새 폰을 마지막 백업으로 세운다** (#118): 설치 뒤 `host.conf` · 앱 · 앱 데이터를 놓고 앱마다 깨워 본다. 이미 쓰고 있는 폰이면 거부하고, `FORCE=1`이면 있던 것을 `/home/nimwake/replaced-<시각>/`으로 옮겨 둔다
+- **`make migrate FROM=… TO=…` — 두 폰이 모두 살아 있을 때 서버 전체를 옮긴다** (#118): 새 폰을 설치한 뒤 옛 폰을 멈추고 앱 · 데이터 · 비밀 · `host.conf`를 옮긴다. 비밀 값은 개발 머신의 디스크에 쓰지 않는다. 해시를 비교하고 앱마다 깨워 보며, 실패하면 옛 폰을 다시 띄운다. 옛 폰은 재부팅해도 시작하지 않고(`nimwake-host start`가 거부한다) 내용은 그대로 남는다 — `make migrate-undo`로 되돌린다
 - `make backup`이 배포된 앱(지금 release와 직전 release · manifest · 노출 선언)도 담는다. **비밀 값은 여전히 담지 않는다** — 이름만 적어 두고 `restore-all`이 다시 넣을 것을 알린다 (#118)
 
 ### Fixed

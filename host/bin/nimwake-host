@@ -46,6 +46,12 @@ cmd_start() {
 		echo "nimwake-host: supervisor is already running (pid $_pid)"
 		return 0
 	fi
+	# 다른 폰으로 옮긴 서버다 (make migrate, #118) — 둘이 함께 돌면 같은 터널로 요청과 데이터가 갈라진다.
+	# 부팅 스크립트를 make deploy가 다시 놓아도 여기서 막힌다
+	if [ -f "$NIMWAKE_HOST_HOME/retired" ]; then
+		echo "nimwake-host: not starting — this server was $(cat "$NIMWAKE_HOST_HOME/retired"). To run it here again: make migrate-undo FROM=<this phone> TO=<the other phone>" >&2
+		return 1
+	fi
 	if _daemon="$(daemon_pid)" && [ -n "$_daemon" ]; then
 		echo "nimwake-host: nimwaked (pid $_daemon) is running without a supervisor — run nimwake-host stop first" >&2
 		return 1
