@@ -274,6 +274,7 @@ path = "/cron/nightly"     # requested once after waking
 - **A missed run is skipped, not caught up.** If the phone is off, or the server restarts at that moment, that run is gone. Don't deploy or `make restart` right around a job's time, and make the job safe to skip.
 - **`allow` does not apply to it.** The request goes straight to the app, so a LAN-only app needs no `"127.0.0.1/32"` — remove it if you added it for this, because it also lets a tunnel in.
 - **On a public app that path is reachable from the internet.** Accept the job only when the request has the header `Nimwake-Scheduled: 1` — the gateway removes it from every request that comes from outside (Core v0.1.7; older versions let it through).
+- **To see whether it ran, use `nimwake status --json` on the phone** (Core v0.1.8). The app's `schedule` has the next time and the last result. `make restart` names the jobs that are running or start within 60 seconds and waits 5 seconds — with an app that is woken every minute, that is every time.
 
 | Need | Use |
 | ---- | --- |
@@ -365,6 +366,7 @@ make secrets APP=jobs    # names only, never values
 | Node server apps (`KIND=server`, `SERVER_DIR`) | v0.6.0 | v0.1.6 |
 | Deployed apps in `make backup`, `make restore-all`, `make migrate` | v0.7.0 | v0.1.7 |
 | Host status (`/run/nimwake/host.json`, `history.jsonl`, `nimwake-host status --json`) | v0.7.0 | v0.1.7 |
+| Next time and last result of a schedule (`nimwake status --json`), warning before a restart cuts one off | after v0.7.0 | v0.1.8 |
 | `exposure` `tailnet`, `NIMWAKE_BASE_DOMAIN`, `NIMWAKE_TAILNET_ALLOW` | v0.6.0 | v0.1.6 |
 
 ## Reference

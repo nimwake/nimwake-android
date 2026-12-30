@@ -32,6 +32,7 @@ EOF
 	# 확인 요청 — curl.out의 응답 코드와 curl.exit의 종료 코드
 	cat >"$t/bin/curl" <<'EOF'
 #!/bin/sh
+touch "$FAKE/asked"
 cat "$FAKE/curl.out"
 exit "$(cat "$FAKE/curl.exit")"
 EOF
@@ -44,17 +45,36 @@ EOF
 	cat >"$rootfs/opt/nimwake/bin/nimwake" <<'EOF'
 #!/bin/sh
 s="$(head -n 1 "$FAKE/states")"
-if [ "$(wc -l <"$FAKE/states")" -gt 1 ]; then
+# 확인 요청 뒤부터 센다 — 재적재 앞뒤로도 status를 묻는다
+if [ -f "$FAKE/asked" ] && [ "$(wc -l <"$FAKE/states")" -gt 1 ]; then
 	tail -n +2 "$FAKE/states" >"$FAKE/states.next"
 	mv "$FAKE/states.next" "$FAKE/states"
 fi
 pid=null
 [ "$s" != RUNNING ] || pid=4242
-echo "{\"contract\":1,\"version\":\"$(cat "$FAKE/core-version" 2>/dev/null || echo 0.1.7)\",\"apps\":[{\"name\":\"blog\",\"host\":\"blog.local\",\"state\":\"$s\",\"active\":0,\"pending\":0,\"pid\":$pid}]}"
+echo "{\"contract\":1,\"version\":\"$(cat "$FAKE/core-version" 2>/dev/null || echo 0.1.7)\",\"apps\":[{\"name\":\"blog\",\"host\":\"blog.local\",\"state\":\"$s\",\"active\":0,\"pending\":0,\"pid\":$pid,\"error\":null,\"schedule\":$(cat "$FAKE/schedule" 2>/dev/null || echo null)}]$(cat "$FAKE/last-reload" 2>/dev/null)}"
 EOF
 	cat >"$t/bin/fake-daemon" <<'EOF'
 #!/bin/sh
-trap 'echo "INFO nimwaked: reloaded: +0 -0 ~1 =0" >>"$1"' HUP
+# v0.1.8의 흉내 — last-reload가 있으면 거기에 결과를 쓴다. 로그에는 앱이 같은 문구를 찍어 둔다
+hup() {
+	if [ ! -f "$FAKE/last-reload" ]; then
+		echo "INFO nimwaked: reloaded: +0 -0 ~1 =0" >>"$1"
+		return
+	fi
+	n=$(($(cat "$FAKE/seq" 2>/dev/null || echo 0) + 1))
+	echo "$n" >"$FAKE/seq"
+	if [ "$n" = 1 ] && [ -f "$FAKE/reject" ]; then
+		echo "INFO app=other reloaded: +9 -9" >>"$1"
+		r='false,"error":"duplicate port 3102 used by \\"a\\" and `blog`"'
+	else
+		echo "INFO app=other keeping the current set" >>"$1"
+		r='true,"error":null'
+	fi
+	printf ',"last_reload":{"seq":%s,"at":"2026-12-30T00:00:00Z","ok":%s}' "$n" "$r" >"$FAKE/last-reload.new"
+	mv "$FAKE/last-reload.new" "$FAKE/last-reload"
+}
+trap 'hup "$1"' HUP
 echo $$ >"$FAKE/daemon.pid"
 while :; do /bin/sleep 0.1; done
 EOF
@@ -104,6 +124,7 @@ deploy_with() {
 	shift 2
 	printf '%s\n' "$@" >"$t/states"
 	: >"$t/waits"
+	rm -f "$t/asked"
 	run "$root/scripts/apps.sh" deploy "$app"
 	echo "$output"
 }
@@ -217,6 +238,38 @@ rolled_back() {
 			[[ "$output" != *"before v0.1.7"* ]]
 		fi
 	done
+}
+
+# Core v0.1.8은 재적재 결과를 status로 준다 (nimwake#130) — 로그에는 앱의 출력도 섞인다
+@test "deploy trusts last_reload over what an app printed in the log" {
+	printf ',"last_reload":null' >"$t/last-reload"
+	deploy_with 200 0 RUNNING
+	kept
+	[[ "$output" == *"core: reloaded"* ]]
+}
+
+@test "deploy restores the manifest when last_reload says the reload was rejected, and shows why" {
+	printf ',"last_reload":null' >"$t/last-reload"
+	: >"$t/reject"
+	deploy_with 200 0 RUNNING
+	[ "$status" -eq 1 ]
+	[[ "$output" == *'core: rejected — duplicate port 3102 used by "a" and `blog`'* ]]
+	[ "$(cat "$manifest")" = '# old manifest' ]
+	[ "$(ls "$apps/releases")" = old ]
+	[ "$(cat "$t/seq")" -eq 2 ]
+}
+
+@test "deploy warns when it stops a scheduled job that is still running" {
+	printf ',"last_reload":null' >"$t/last-reload"
+	echo '{"next_at":"2026-12-30T18:00:00Z","last":{"due_at":"2026-12-29T18:00:00Z","started_at":"2026-12-29T18:00:00Z","result":null,"status":null}}' >"$t/schedule"
+	deploy_with 200 0 RUNNING
+	kept
+	[[ "$output" == *"scheduled job of blog is running"* ]]
+	sed -i.bak 's/"result":null/"result":"ok"/' "$t/schedule"
+	/bin/sleep 1.1
+	deploy_with 200 0 RUNNING
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"is running"* ]]
 }
 
 # macOS: 확장 속성이 붙은 파일은 tar가 ._짝을 함께 묶고, exFAT 디스크에는 ._파일이 실제로 있다
